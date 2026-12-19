@@ -92,6 +92,23 @@ mdbrain consolidate
 mdbrain skill review
 ```
 
+### 配置摘要模型（BYOK 或本地 Ollama）
+
+在 `~/mdbrain/.mdbrain/config.json`（已默认 `.gitignore`，不会入 Git）中添加 `llm` 字段即可支持 **OpenAI 兼容接口 / Anthropic / Gemini / 本地 Ollama**：
+
+```json
+{
+  "llm": {
+    "provider": "openai",
+    "model": "gpt-5-mini",
+    "baseUrl": "https://api.openai.com/v1",
+    "apiKeyEnv": "OPENAI_API_KEY"
+  }
+}
+```
+
+* 也可在本地离线场景设为 `"provider": "ollama", "model": "qwen3:8b"`，或直接运行 `mdbrain digest --no-llm`。
+
 ---
 
 ## 设计铁律

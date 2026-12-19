@@ -14,6 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -482,6 +483,28 @@ mdbrain status           # 一屏体检五端状态</code></pre>
         <div class="step-card spotlight reveal">
           <div class="step-top">
             <span class="step-num">03</span>
+            <button
+              class="copy-btn copy-sm"
+              data-copy='{"llm":{"provider":"openai","model":"gpt-5-mini","baseUrl":"https://api.openai.com/v1","apiKeyEnv":"OPENAI_API_KEY"}}'
+              type="button"
+              data-zh="复制"
+              data-en="Copy"
+            >复制</button>
+          </div>
+          <h3 data-zh="配置摘要模型（BYOK / Ollama）" data-en="Configure Digest LLM (BYOK / Ollama)">配置摘要模型（BYOK / Ollama）</h3>
+          <pre><code>// 编辑 ~/mdbrain/.mdbrain/config.json（支持 openai / anthropic / gemini / ollama）
+"llm": {
+  "provider": "openai",
+  "model": "gpt-5-mini",
+  "baseUrl": "https://api.openai.com/v1",
+  "apiKeyEnv": "OPENAI_API_KEY"
+}
+// 离线零外网也可改用 provider: "ollama" 或 --no-llm</code></pre>
+        </div>
+
+        <div class="step-card spotlight reveal">
+          <div class="step-top">
+            <span class="step-num">04</span>
             <button
               class="copy-btn copy-sm"
               data-copy="mdbrain digest --dry-run && mdbrain schedule install --digest-only --interval-hours 3 && mdbrain logs --stats"
