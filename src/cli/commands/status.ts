@@ -19,6 +19,7 @@ import {
   type AgentId,
 } from '../../core/sync.js';
 import { listVaultMarkdownFiles } from '../../core/vault.js';
+import { Updates, describeUpdate, type UpdateStatus } from '../../core/update.js';
 import { resolveApiKey } from '../../pipeline/llm.js';
 import { probeCli, testCli, type CliProbe } from '../../pipeline/cli-provider.js';
 
@@ -57,6 +58,7 @@ export interface MdbrainStatusReport {
     tested?: boolean;
   };
   schedule: ScheduleStatusResult;
+  updates: UpdateStatus;
   lastDigest?: {
     timestamp: string;
     status: string;
@@ -149,6 +151,7 @@ export function collectMdbrainStatus(
       ...(cli ? { cli } : {}),
     },
     schedule,
+    updates: new Updates(homeDir).status(),
     ...(latest
       ? {
           lastDigest: {
@@ -185,6 +188,17 @@ export function registerStatusCommand(program: Command): void {
       }
 
       console.log(`mdbrain status — ${report.vaultPath}`);
+      const update = report.updates;
+      console.log(`  Version:  ${update.current} | npm: ${update.latest ?? 'unknown'} | updates: ${update.mode}`);
+      if (update.mode === 'invalid') console.log('  更新配置或记录异常，已暂停自动更新。');
+      if (update.attempted) console.log('  Last check: ' + new Date(update.attempted).toLocaleString());
+      if (update.last) {
+        console.log(`  Last update event: ${new Date(update.last.at).toLocaleString()} · ${describeUpdate(update.last)}`);
+      }
+      if (update.lastChange && update.lastChange.at !== update.last?.at) {
+        console.log('  Last installation: ' + describeUpdate(update.lastChange));
+      }
+      if (update.skipped) console.log('  Skipping automatic upgrade to ' + update.skipped);
       if (!report.initialized) {
         console.log('  Vault: NOT initialized (run `mdbrain init` first)');
         return;

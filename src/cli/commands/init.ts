@@ -9,6 +9,7 @@ import {
 } from '../../core/config.js';
 import { openMemoryIndex } from '../../core/index-db.js';
 import { initVault } from '../../core/vault.js';
+import { Updates } from '../../core/update.js';
 import type { LlmConfig, LlmProviderType } from '../../pipeline/llm.js';
 import { probeCli, testCli } from '../../pipeline/cli-provider.js';
 
@@ -161,7 +162,7 @@ export function registerInitCommand(program: Command): void {
     .command('init')
     .description('Initialize the local mdbrain Markdown vault, CORE.md, Git repo, and FTS5 index')
     .option('-p, --path <dir>', 'Vault directory path (default: ~/mdbrain)')
-    .option('-y, --yes', 'Non-interactive mode (skip LLM setup wizard)')
+    .option('-y, --yes', 'Keep existing digest and update preferences without prompting')
     .option('--no-git', 'Skip running git init inside the vault')
     .option('--no-rc', 'Skip updating ~/.mdbrainrc with the vault path')
     .action(async (opts: { path?: string; yes?: boolean; git?: boolean; rc?: boolean }) => {
@@ -201,6 +202,7 @@ export function registerInitCommand(program: Command): void {
         const rl = readline.createInterface({ input, output });
         try {
           await configureDigest(result.vaultPath, (q) => rl.question(q));
+          await new Updates().configure((q) => rl.question(q));
         } finally {
           rl.close();
         }

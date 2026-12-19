@@ -7,6 +7,7 @@ import { appendLogEvent } from '../core/logger.js';
 import { updateCoreMemoryMap } from '../core/memory-map.js';
 import { readMemoryFile, writeMemoryFile } from '../core/vault.js';
 import { loadVaultConfig } from '../core/config.js';
+import { VERSION } from '../core/update-install.js';
 import { prepareAgentDigest } from '../pipeline/digest-runner.js';
 
 const MEMORY_TYPE_ENUM = z.enum(['core', 'daily', 'monthly', 'project', 'note', 'skill']);
@@ -22,7 +23,7 @@ export function createMdbrainMcpServer(vaultPath: string, options?: { homeDir?: 
   const indexDb = openMemoryIndex(vaultPath);
   const server = new McpServer({
     name: 'mdbrain',
-    version: '0.1.0',
+    version: VERSION,
   });
 
   server.tool(

@@ -1,6 +1,6 @@
 {
   "name": "mdbrain-cli",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "One local Markdown brain for all your AI agents — shared memory, daily digests, and evolving skills.",
   "homepage": "https://wwtplus.github.io/mdbrain/",
   "repository": {

@@ -64,7 +64,7 @@ daily/YYYY-MM-DD.md                                                             
 # 0. 全局安装（Node.js >= 20）
 npm install -g mdbrain-cli
 
-# 1. 一键初始化目录、CORE.md，并交互式引导配置摘要大模型（非交互可加 --yes）
+# 1. 创建知识库，选择摘要方式和更新偏好（--yes 跳过交互）
 mdbrain init
 
 # 2. 探测本机四端 Agent 并同步全局规则、skills 软链接与 MCP 配置（自动备份原文件）
@@ -128,6 +128,31 @@ mdbrain schedule install --digest-only
 ```
 
 * 也可在本地离线场景设为 `"provider": "ollama", "model": "qwen3:8b"`，或直接运行 `mdbrain digest --no-llm`。
+
+---
+
+## 自动更新与版本提醒
+
+> 从 v0.2.2 起支持。通过 npm 全局安装的旧版用户，请先运行一次 `npm install -g mdbrain-cli@latest`，再用 `mdbrain init` 选择更新偏好。已有知识库和摘要设置可保留。
+
+首次交互式运行 `mdbrain init` 时，npm 全局安装用户可以在摘要设置之后选择更新方式。**按回车启用自动更新**，只自动安装同一主版本的正式稳定版。跨主版本时仅提醒。已有设置会保留，未做选择的老用户及首次使用 `--yes` 的用户默认仅接收提醒。
+
+| 命令 | 用途 |
+| --- | --- |
+| `mdbrain status` | 查看当前版本、缓存的 npm 版本、更新模式和最近结果 |
+| `mdbrain update --check` | 手动查询 npm 最新稳定版，不安装 |
+| `mdbrain update` | 立即升级，包括跨主版本升级 |
+| `mdbrain update --mode auto` | 开启自动安装 |
+| `mdbrain update --mode notify` | 仅提醒 |
+| `mdbrain update --mode off` | 关闭自动检查，保留手动操作 |
+| `mdbrain update --history` | 查看最近 200 条检查、安装、恢复及通知记录 |
+| `mdbrain update --rollback` | 回退到本工具上次升级前验证过的版本，跳过刚撤销的版本，仍可手动升级 |
+
+**在哪里看提醒？** 优先查看 macOS 通知中心或 Linux 桌面通知。自动安装成功后只发完成通知。若通知服务不可用或通过 SSH 使用，下一次普通交互式命令结束时会在终端补发一次。系统接收通知后仍可能被专注模式静音，可运行 `mdbrain update --history` 查看记录。已启动的 MCP 客户端需要重启才能加载新版本。
+
+**何时检查？** 普通交互式 CLI 或定时摘要结束后，每 24 小时最多自动检查一次。仅使用 MCP 且没有运行定时摘要时不会自动检查。CI、`--json`、`--dry-run`、`--no-llm` 和初始化不会触发隐式更新。更新偏好按系统用户共享，与摘要模型设置独立。完全离线时请选择 `off`。
+
+仅直接通过 npm 全局安装的 `mdbrain-cli` 支持自更新。源码、`npm link`、局部安装和 `npx` 可手动查版本，请通过原安装方式升级。安装失败会检查原版本，必要时尝试重新安装。回退需要原版本仍可从 npm 获取。详情见 [产品需求 F9](./docs/PRD.md#f9-自动更新与版本提醒)。
 
 ---
 
