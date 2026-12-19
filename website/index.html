@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mdbrain — One Local Markdown Brain for All Your AI Agents</title>
+  <meta
+    name="description"
+    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness — shared memory, daily digests, SQLite FTS5, and evolving skills."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-noise" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-aurora bg-aurora-1" aria-hidden="true"></div>
+  <div class="bg-aurora bg-aurora-2" aria-hidden="true"></div>
+
+  <header class="nav-wrap">
+    <nav class="nav container">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V5l8 7 8-7v14" />
+          </svg>
+        </span>
+        <span class="brand-name">mdbrain</span>
+        <span class="brand-ver">v0.2</span>
+      </a>
+      <div class="nav-links">
+        <a href="#why" data-zh="产品介绍" data-en="Why">产品介绍</a>
+        <a href="#agents" data-zh="五端兼容" data-en="Agents">五端兼容</a>
+        <a href="#architecture" data-zh="核心架构" data-en="Architecture">核心架构</a>
+        <a href="#features" data-zh="设计哲学" data-en="Features">设计哲学</a>
+        <a href="#quickstart" data-zh="快速上手" data-en="Quickstart">快速上手</a>
+        <button id="langToggle" class="btn-ghost" type="button" aria-label="Switch language">EN</button>
+        <a
+          class="btn-primary"
+          href="https://github.com/wwtplus/mdbrain"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="eyebrow reveal">
+        <span class="eyebrow-dot"></span>
+        <span data-zh="100% 本地纯 Markdown · SQLite FTS5 · 零向量库 · 零云端绑定" data-en="100% Local Markdown · SQLite FTS5 · Zero Vector DB · Local-First">
+          100% 本地纯 Markdown · SQLite FTS5 · 零向量库 · 零云端绑定
+        </span>
+      </div>
+
+      <h1 class="hero-title reveal">
+        <span data-zh="一份本地 Markdown，" data-en="One Local Markdown Brain">一份本地 Markdown，</span><br />
+        <span class="gradient-text" data-zh="打通你所有 AI Agent 的共享记忆" data-en="for All Your AI Coding Agents">打通你所有 AI Agent 的共享记忆</span>
+      </h1>
+
+      <p
+        class="hero-sub reveal"
+        data-zh="让 Claude Code、Codex、Antigravity、OpenCode 与 DeepSeek Harness 共享全局规则、自动记住昨天做了什么，并通过本地 stdio MCP 毫秒级按需召回历史决策与踩坑。"
+        data-en="Unify Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness with shared global rules, automated daily digests, and millisecond SQLite FTS5 retrieval over stdio MCP."
+      >
+        让 Claude Code、Codex、Antigravity、OpenCode 与 DeepSeek Harness 共享全局规则、自动记住昨天做了什么，并通过本地 stdio MCP 毫秒级按需召回历史决策与踩坑。
+      </p>
+
+      <div class="hero-actions reveal">
+        <div class="cmd-pill">
+          <span class="cmd-prompt">$</span>
+          <code>npm i -g mdbrain-cli &amp;&amp; mdbrain init</code>
+          <button class="copy-btn" data-copy="npm i -g mdbrain-cli && mdbrain init" type="button" data-zh="复制" data-en="Copy">复制</button>
+        </div>
+        <a class="btn-outline" href="#quickstart" data-zh="30 秒快速上手 →" data-en="30s Quickstart →">30 秒快速上手 →</a>
+      </div>
+
+      <!-- Interactive Terminal -->
+      <div class="terminal-shell reveal">
+        <div class="terminal-frame">
+          <div class="terminal-bar">
+            <div class="dots">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <div class="term-tabs" role="tablist" aria-label="CLI output showcase">
+              <button class="term-tab active" data-tab="status" type="button">status</button>
+              <button class="term-tab" data-tab="digest" type="button">digest</button>
+              <button class="term-tab" data-tab="sync" type="button">sync</button>
+              <button class="term-tab" data-tab="logs" type="button">logs --stats</button>
+            </div>
+            <span class="term-badge">zsh · ~/mdbrain</span>
+          </div>
+          <div class="terminal-body" id="terminalOutput" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Metrics Bar -->
+      <div class="metrics-bar reveal">
+        <div class="metric-item">
+          <div class="metric-val">5+ <span class="metric-unit" data-zh="端" data-en="Agents">端</span></div>
+          <div class="metric-label" data-zh="已原生接入，插件化持续扩展" data-en="Native support & growing">已原生接入，插件化持续扩展</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-val">74–94%</div>
+          <div class="metric-label" data-zh="0-Token 本地日志脱水压缩率" data-en="Local 0-token log dehydration">0-Token 本地日志脱水压缩率</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-val">$0</div>
+          <div class="metric-label" data-zh="本地 SQLite FTS5，零 Embedding 费用" data-en="SQLite FTS5, zero embedding fees">本地 SQLite FTS5，零 Embedding 费用</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-val">&le; 15 <span class="metric-unit" data-zh="行" data-en="lines">行</span></div>
+          <div class="metric-label" data-zh="固定预算热点索引，常驻 Token 恒定" data-en="Capped Hot Memory Map in CORE.md">固定预算热点索引，常驻 Token 恒定</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What is mdbrain / Why -->
+    <section id="why" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker" data-zh="WHAT IS MDBRAIN" data-en="WHAT IS MDBRAIN">WHAT IS MDBRAIN</span>
+        <h2 data-zh="它是你所有 AI Agent 的「本地共享外脑」" data-en="A Shared Local Brain for Every AI Agent You Use">它是你所有 AI Agent 的「本地共享外脑」</h2>
+        <p data-zh="当你同时在用 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 时，每个工具各自为战、互不记得彼此干过什么。mdbrain 用你电脑里一份透明的 Markdown 目录，把它们的记忆、每日进度与个人习惯彻底打通。" data-en="When you switch between Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness, every agent starts with amnesia. mdbrain unifies their memory, daily progress, and rules in one transparent local Markdown folder.">
+          当你同时在用 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 时，每个工具各自为战、互不记得彼此干过什么。mdbrain 用你电脑里一份透明的 Markdown 目录，把它们的记忆、每日进度与个人习惯彻底打通。
+        </p>
+      </div>
+
+      <div class="why-layout">
+        <!-- Pain points vs mdbrain -->
+        <div class="compare-card spotlight reveal">
+          <div class="compare-head">
+            <span class="badge-bad" data-zh="没有 mdbrain 之前" data-en="Without mdbrain">没有 mdbrain 之前</span>
+          </div>
+          <div class="pain-list">
+            <div class="pain-item">
+              <div class="pain-num">01</div>
+              <div class="pain-body">
+                <strong data-zh="换个工具就失忆" data-en="Amnesia across agents">换个工具就失忆</strong>
+                <span data-zh="上午在 Claude Code 定好的架构和踩过的坑，下午切到 Codex 还得重头交代一遍。" data-en="Decisions made in Claude Code this morning are completely invisible in Codex this afternoon.">上午在 Claude Code 定好的架构和踩过的坑，下午切到 Codex 还得重头交代一遍。</span>
+              </div>
+            </div>
+            <div class="pain-item">
+              <div class="pain-num">02</div>
+              <div class="pain-body">
+                <strong data-zh="第二天忘了昨天干了啥" data-en="No cross-tool daily recall">第二天忘了昨天干了啥</strong>
+                <span data-zh="会话记录散落在 5 个工具各自目录里，无法一键回顾昨天进度和未完待办。" data-en="Chat logs scatter across 5 different tools — impossible to review yesterday's progress in one place.">会话记录散落在 5 个工具各自目录里，无法一键回顾昨天进度和未完待办。</span>
+              </div>
+            </div>
+            <div class="pain-item">
+              <div class="pain-num">03</div>
+              <div class="pain-body">
+                <strong data-zh="云端/向量记忆太黑盒" data-en="Opaque cloud & vector memory">云端/向量记忆太黑盒</strong>
+                <span data-zh="不知道 AI 记了什么、记错没法直接改、担心代码隐私上传，还要持续烧 Embedding 费。" data-en="Hard to inspect or edit, privacy risks with cloud sync, and ongoing embedding costs.">不知道 AI 记了什么、记错没法直接改、担心代码隐私上传，还要持续烧 Embedding 费。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-card compare-good spotlight reveal">
+          <div class="compare-head">
+            <span class="badge-good" data-zh="用上 mdbrain 之后（真实日常体验）" data-en="With mdbrain (Everyday Workflow)">用上 mdbrain 之后（真实日常体验）</span>
+          </div>
+          <div class="scenario-list">
+            <div class="scenario-item">
+              <div class="scenario-q" data-zh="「昨天干了什么？还有哪些没收尾？」" data-en="“What did I do yesterday, and what’s left?”">「昨天干了什么？还有哪些没收尾？」</div>
+              <div class="scenario-a" data-zh="任意 Agent 自动调用 list_recent + read_memory，秒读昨天的跨端摘要 daily/YYYY-MM-DD.md 精准作答。" data-en="Any agent calls list_recent + read_memory to read yesterday's cross-agent digest in milliseconds.">任意 Agent 自动调用 <code>list_recent</code> + <code>read_memory</code>，秒读昨天的跨端摘要精准作答。</div>
+            </div>
+            <div class="scenario-item">
+              <div class="scenario-q" data-zh="「上午在 Claude Code 定的鉴权方案和坑是什么？」" data-en="“What was the auth decision & pitfall from Claude Code?”">「上午在 Claude Code 定的鉴权方案和坑是什么？」</div>
+              <div class="scenario-a" data-zh="下午在 Codex / OpenCode 中通过 search_memory 秒查共享笔记，跨工具无缝接力继续写代码。" data-en="Codex or OpenCode queries search_memory via stdio MCP and picks up right where you left off.">下午在 Codex / OpenCode 中通过 <code>search_memory</code> 秒查共享笔记，跨工具无缝接力。</div>
+            </div>
+            <div class="scenario-item">
+              <div class="scenario-q" data-zh="「帮我把这个服务部署到 Ubuntu 服务器上」" data-en="“Deploy this service to my Ubuntu server”">「帮我把这个服务部署到 Ubuntu 服务器上」</div>
+              <div class="scenario-a" data-zh="Agent 扫一眼 CORE.md 热点目录，主动查出你的服务器别名与部署习惯，不再反复追问基础信息。" data-en="The agent spots your pinned server note in CORE.md's Hot Memory Map and fetches details before asking.">Agent 扫一眼 <code>CORE.md</code> 热点目录，主动查出你的服务器信息与偏好，不再反复追问。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Agents -->
+    <section id="agents" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker" data-zh="MULTI-AGENT SYNC" data-en="MULTI-AGENT SYNC">MULTI-AGENT SYNC</span>
+        <h2 data-zh="开箱兼容主流本地 AI Agent，持续扩展" data-en="Works Across Local AI Agents — And Growing">开箱兼容主流本地 AI Agent，持续扩展</h2>
+        <p data-zh="首批已完整打通以下 5 端（持续新增中）。自动探测本机已安装工具，所有已有配置在修改前强制备份为 *.bak.<timestamp>，绝不静默覆盖。" data-en="Currently ships with 5 first-class integrations (and expanding). Auto-detects installed agents and backs up existing configs to *.bak.<timestamp> before any change.">
+          首批已完整打通以下 5 端（持续新增中）。自动探测本机已安装工具，所有已有配置在修改前强制备份为 <code>*.bak.&lt;timestamp&gt;</code>，绝不静默覆盖。
+        </p>
+      </div>
+
+      <div class="agent-grid">
+        <div class="agent-card spotlight reveal">
+          <div class="agent-top">
+            <span class="agent-dot dot-amber"></span>
+            <span class="agent-name">Claude Code</span>
+            <span class="agent-tag">JSON</span>
+          </div>
+          <ul class="agent-paths">
+            <li><span>Rule</span><code>~/.claude/CLAUDE.md</code></li>
+            <li><span>MCP</span><code>~/.claude.json</code></li>
+            <li><span>Logs</span><code>projects/**/*.jsonl</code></li>
+          </ul>
+        </div>
+
+        <div class="agent-card spotlight reveal">
+          <div class="agent-top">
+            <span class="agent-dot dot-emerald"></span>
+            <span class="agent-name">Codex</span>
+            <span class="agent-tag">TOML</span>
+          </div>
+          <ul class="agent-paths">
+            <li><span>Rule</span><code>~/.codex/AGENTS.md</code></li>
+            <li><span>MCP</span><code>~/.codex/config.toml</code></li>
+            <li><span>Logs</span><code>sessions/**/*.jsonl</code></li>
+          </ul>
+        </div>
+
+        <div class="agent-card spotlight reveal">
+          <div class="agent-top">
+            <span class="agent-dot dot-blue"></span>
+            <span class="agent-name">Antigravity</span>
+            <span class="agent-tag">JSON</span>
+          </div>
+          <ul class="agent-paths">
+            <li><span>Rule</span><code>~/.gemini/config/GEMINI.md</code></li>
+            <li><span>MCP</span><code>mcp_config.json</code></li>
+            <li><span>Logs</span><code>brain/**/transcript.jsonl</code></li>
+          </ul>
+        </div>
+
+        <div class="agent-card spotlight reveal">
+          <div class="agent-top">
+            <span class="agent-dot dot-purple"></span>
+            <span class="agent-name">OpenCode</span>
+            <span class="agent-tag">SQLite</span>
+          </div>
+          <ul class="agent-paths">
+            <li><span>Rule</span><code>opencode/AGENTS.md</code></li>
+            <li><span>MCP</span><code>opencode.json</code></li>
+            <li><span>Logs</span><code>opencode.db (RO)</code></li>
+          </ul>
+        </div>
+
+        <div class="agent-card spotlight reveal">
+          <div class="agent-top">
+            <span class="agent-dot dot-cyan"></span>
+            <span class="agent-name">DeepSeek Harness</span>
+            <span class="agent-tag">YAML</span>
+          </div>
+          <ul class="agent-paths">
+            <li><span>Rule</span><code>~/.dsh/AGENTS.md</code></li>
+            <li><span>MCP</span><code>cordis.patch.yml</code></li>
+            <li><span>Logs</span><code>session*.jsonl(.zstd)</code></li>
+          </ul>
+        </div>
+
+        <div class="agent-card agent-card-more reveal">
+          <div class="agent-top">
+            <span class="agent-dot dot-dim"></span>
+            <span class="agent-name" data-zh="更多 Agent 持续接入" data-en="More Agents Coming">更多 Agent 持续接入</span>
+            <span class="agent-tag">Plugin</span>
+          </div>
+          <p class="agent-more-desc" data-zh="插件化 Adapter 架构，持续扩展 Cursor、Windsurf、Cline 等本地工具，欢迎提 Issue 或 PR。" data-en="Plugin-based adapter architecture — expanding to Cursor, Windsurf, Cline & more. PRs welcome.">
+            插件化 Adapter 架构，持续扩展 Cursor、Windsurf、Cline 等本地工具，欢迎提 Issue 或 PR。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker" data-zh="ARCHITECTURE" data-en="ARCHITECTURE">ARCHITECTURE</span>
+        <h2 data-zh="四层冷热分层架构，把每 1 个 Token 花在刀刃上" data-en="4-Layer Cold/Hot Architecture, Built for Token Discipline">四层冷热分层架构，把每 1 个 Token 花在刀刃上</h2>
+        <p data-zh="原始会话留在原地作冷备，本地脚本先脱水脱敏，再由你选择的轻量模型或离线 Ollama 提炼入库。" data-en="Raw logs stay untouched as cold storage. Local scripts dehydrate and redact before lightweight LLM distillation.">
+          原始会话留在原地作冷备，本地脚本先脱水脱敏，再由你选择的轻量模型或离线 Ollama 提炼入库。
+        </p>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-card spotlight reveal">
+          <div class="arch-step-num">01 · L0 COLD DATA</div>
+          <h3 data-zh="五端原始日志 + Git Log" data-en="5 Agent Logs + Git Log">五端原始日志 + Git Log</h3>
+          <p data-zh="按单条消息时间戳归属日期，跨天同一会话互不重复；配合 15 分钟空闲静默期，绝不打断活跃对话。" data-en="Turn-level date attribution with per-day watermarks and a 15-minute idle guard so active chats stay undisturbed.">
+            按单条消息时间戳归属日期，跨天同一会话互不重复；配合 15 分钟空闲静默期，绝不打断活跃对话。
+          </p>
+        </div>
+
+        <div class="arch-card spotlight reveal">
+          <div class="arch-step-num">02 · 0-TOKEN PREPROCESS</div>
+          <h3 data-zh="本地脱水 + 密钥脱敏" data-en="Local Dehydrate & Redact">本地脱水 + 密钥脱敏</h3>
+          <p data-zh="自动剔除超长代码块与 base64，正真实测压缩 74%～94%；自动拦截 API Key、Bearer、PEM 私钥为 [REDACTED]。" data-en="Strips huge code blocks & base64 (74–94% reduction) and replaces API keys, Bearer tokens, and PEM keys with [REDACTED].">
+            自动剔除超长代码块与 base64，真实日志压缩 74%～94%；自动拦截 API Key、Bearer、PEM 私钥为 <code>[REDACTED]</code>。
+          </p>
+        </div>
+
+        <div class="arch-card spotlight reveal">
+          <div class="arch-step-num">03 · L1–L3 MARKDOWN VAULT</div>
+          <h3 data-zh="轻量提炼 + 热点目录" data-en="Distilled Vault + Hot Map">轻量提炼 + 热点目录</h3>
+          <p data-zh="原生 fetch 适配 OpenAI Compatible / Anthropic / Gemini / Ollama，提炼结构化 daily/ 并刷新热点索引。" data-en="Zero-bloat native fetch supports OpenAI-compatible APIs, Anthropic, Gemini, or local Ollama to distill daily/ notes.">
+            原生 <code>fetch</code> 适配 OpenAI Compatible / Anthropic / Gemini / Ollama，提炼结构化 <code>daily/</code> 并刷新热点索引。
+          </p>
+        </div>
+
+        <div class="arch-card spotlight reveal">
+          <div class="arch-step-num">04 · STDIO MCP + FTS5</div>
+          <h3 data-zh="按需毫秒检索与读写" data-en="On-Demand stdio MCP">按需毫秒检索与读写</h3>
+          <p data-zh="仅暴露 4 个低 Token 工具（search / read / write / list_recent），内置中英文 CJK+BM25 检索引擎，零常驻端口。" data-en="Exposes just 4 minimal tools powered by CJK-aware SQLite FTS5 BM25 — zero background daemons or open ports.">
+            仅暴露 4 个低 Token 工具（search / read / write / list_recent），内置中英文 CJK+BM25 检索引擎，零常驻端口。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Features -->
+    <section id="features" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker" data-zh="DESIGN PRINCIPLES" data-en="DESIGN PRINCIPLES">DESIGN PRINCIPLES</span>
+        <h2 data-zh="克制而扎实的设计铁律" data-en="Crafted for Transparency, Speed & Control">克制而扎实的设计铁律</h2>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Wide Card 1: Hot Memory Map -->
+        <article class="bento-card bento-wide spotlight reveal">
+          <div class="bento-content">
+            <div class="icon-badge">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            <h3 data-zh="固定预算热点目录（Hot Memory Map）" data-en="Fixed-Budget Hot Memory Map">固定预算热点目录（Hot Memory Map）</h3>
+            <p data-zh="解决「AI 不知道你存过什么」的隐晦提问盲区：在 CORE.md 底部自动维护 <= 15 行的置顶 + LRU 目录，哪怕存一万篇笔记，常驻 Token 也恒定不变。" data-en="Solves the unknown-unknowns blind spot: auto-maintains a <=15-line pinned + LRU map in CORE.md so agents spot implicit references without ever bloating context.">
+              解决「AI 不知道你存过什么」的隐晦提问盲区：在 <code>CORE.md</code> 底部自动维护 <code>&lt;= 15</code> 行的置顶 + LRU 目录，哪怕存一万篇笔记，常驻 Token 也恒定不变。
+            </p>
+          </div>
+          <div class="mini-code">
+            <div class="mini-code-title">CORE.md · Auto-maintained</div>
+            <pre><code><span class="c-dim">&lt;!-- mdbrain:memory-map:start --&gt;</span>
+- <span class="c-cyan">`notes/servers.md`</span> <span class="c-amber">[pinned]</span> — Ubuntu Homelab &amp; SSH
+- <span class="c-cyan">`projects/mdbrain.md`</span> — FTS5, MCP, Local Sync
+- <span class="c-cyan">`daily/`</span> — Recent: <span class="c-green">12-19, 12-18, 12-13</span>
+<span class="c-dim">&lt;!-- mdbrain:memory-map:end --&gt;</span></code></pre>
+          </div>
+        </article>
+
+        <!-- Wide Card 2: Observability -->
+        <article class="bento-card bento-wide spotlight reveal">
+          <div class="bento-content">
+            <div class="icon-badge icon-blue">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 6-6"/>
+              </svg>
+            </div>
+            <h3 data-zh="全链路运行日志、Token 账单与 MCP 审计" data-en="Token Bills & MCP Audit Logs">全链路运行日志、Token 账单与 MCP 审计</h3>
+            <p data-zh="按月分片 JSONL 记录每次提炼的输入/输出/思考 Token、脱水压缩率，以及五端每次 MCP 查询词与命中数，永不记录原始正文与密钥。" data-en="Monthly JSONL logs record per-model token bills (including reasoning tokens), dehydration ratios, and every MCP tool call — never logging raw secrets or note bodies.">
+              按月分片 JSONL 记录每次提炼的输入/输出/思考 Token、脱水压缩率，以及五端每次 MCP 查询词与命中数，永不记录原始正文与密钥。
+            </p>
+          </div>
+          <div class="mini-stats">
+            <div class="stat-row">
+              <span data-zh="本地日志脱水" data-en="Local Dehydration">本地日志脱水</span>
+              <span class="c-green">83%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill fill-green" style="width: 83%"></div></div>
+            <div class="stat-row" style="margin-top: 12px;">
+              <span data-zh="MCP 检索命中率" data-en="MCP Hit Rate">MCP 检索命中率</span>
+              <span class="c-blue">92%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill fill-blue" style="width: 92%"></div></div>
+          </div>
+        </article>
+
+        <!-- 4 Compact Cards -->
+        <article class="bento-card spotlight reveal">
+          <div class="icon-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+            </svg>
+          </div>
+          <h3 data-zh="一切皆标准 Markdown" data-en="Pure Standard Markdown">一切皆标准 Markdown</h3>
+          <p data-zh="零第三方笔记软件锁死，Git 原生备份；SQLite 索引随时可用 mdbrain reindex --full 100% 重建。" data-en="Zero vendor lock-in and Git-native. Rebuild the SQLite index from scratch anytime via mdbrain reindex --full.">
+            零第三方笔记软件锁死，Git 原生备份；SQLite 索引随时可用 <code>mdbrain reindex --full</code> 100% 重建。
+          </p>
+        </article>
+
+        <article class="bento-card spotlight reveal">
+          <div class="icon-badge icon-amber">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <h3 data-zh="修改前强制备份" data-en="Safe-by-Default Sync">修改前强制备份</h3>
+          <p data-zh="任何软链接或配置文件注入前，自动生成 *.bak.<timestamp> 备份并支持 --dry-run 预览，绝不静默覆盖。" data-en="Every symlink or config edit creates an automatic *.bak.<timestamp> backup first, with full --dry-run preview.">
+            任何软链接或配置文件注入前，自动生成 <code>*.bak.&lt;timestamp&gt;</code> 备份并支持 <code>--dry-run</code> 预览。
+          </p>
+        </article>
+
+        <article class="bento-card spotlight reveal">
+          <div class="icon-badge icon-blue">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </div>
+          <h3 data-zh="中英文 SQLite FTS5" data-en="Bilingual SQLite FTS5">中英文 SQLite FTS5</h3>
+          <p data-zh="内置 CJK 字符级分词与 BM25 标题/标签加权，支持单字、中文短语与中英混合毫秒检索。" data-en="Built-in CJK-aware tokenization with BM25 title & tag weighting handles Chinese phrases and mixed queries effortlessly.">
+            内置 CJK 字符级分词与 BM25 标题/标签加权，支持单字、中文短语与中英混合毫秒检索。
+          </p>
+        </article>
+
+        <article class="bento-card spotlight reveal">
+          <div class="icon-badge icon-purple">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <h3 data-zh="系统原生定时调度" data-en="Native System Scheduler">系统原生定时调度</h3>
+          <p data-zh="一键安装 macOS launchd / Linux cron，支持每 3 小时补扫近 2 天，无新空闲会话时 0 Token 自动退出。" data-en="Native macOS launchd & Linux cron support with 3-hour incremental runs and 2-day lookback — 0 tokens when idle.">
+            一键安装 macOS <code>launchd</code> / Linux <code>cron</code>，支持每 3 小时补扫近 2 天，无新会话 0 Token 退出。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Quickstart -->
+    <section id="quickstart" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker" data-zh="GET STARTED" data-en="GET STARTED">GET STARTED</span>
+        <h2 data-zh="30 秒本地跑起来" data-en="Up and Running in 30 Seconds">30 秒本地跑起来</h2>
+        <p data-zh="只需 Node.js >= 20，一行全局安装，零外部数据库，零云端账号。" data-en="Requires Node.js >= 20. One-line install, zero external databases, zero cloud accounts.">
+          只需 Node.js &gt;= 20，一行全局安装，零外部数据库，零云端账号。
+        </p>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card spotlight reveal">
+          <div class="step-top">
+            <span class="step-num">01</span>
+            <button
+              class="copy-btn copy-sm"
+              data-copy="npm install -g mdbrain-cli && mdbrain init"
+              type="button"
+              data-zh="复制"
+              data-en="Copy"
+            >复制</button>
+          </div>
+          <h3 data-zh="安装并初始化知识库" data-en="Install & Initialize Vault">安装并初始化知识库</h3>
+          <pre><code>npm install -g mdbrain-cli
+mdbrain init</code></pre>
+        </div>
+
+        <div class="step-card spotlight reveal">
+          <div class="step-top">
+            <span class="step-num">02</span>
+            <button
+              class="copy-btn copy-sm"
+              data-copy="mdbrain sync --dry-run && mdbrain sync && mdbrain status"
+              type="button"
+              data-zh="复制"
+              data-en="Copy"
+            >复制</button>
+          </div>
+          <h3 data-zh="一键接入本机多端 Agent" data-en="Sync All Local Agents">一键接入本机多端 Agent</h3>
+          <pre><code>mdbrain sync --dry-run   # 预览备份与软链接
+mdbrain sync             # 正式同步规则与 MCP
+mdbrain status           # 一屏体检五端状态</code></pre>
+        </div>
+
+        <div class="step-card spotlight reveal">
+          <div class="step-top">
+            <span class="step-num">03</span>
+            <button
+              class="copy-btn copy-sm"
+              data-copy="mdbrain digest --dry-run && mdbrain schedule install --digest-only --interval-hours 3 && mdbrain logs --stats"
+              type="button"
+              data-zh="复制"
+              data-en="Copy"
+            >复制</button>
+          </div>
+          <h3 data-zh="开启自动摘要与日志账单" data-en="Enable Digests & Audit Logs">开启自动摘要与日志账单</h3>
+          <pre><code>mdbrain digest --dry-run
+mdbrain schedule install --digest-only --interval-hours 3
+mdbrain logs --stats</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <div class="footer-left">
+      <span class="brand-mark brand-mark-sm" aria-hidden="true">M</span>
+      <strong>mdbrain</strong>
+      <span class="sep">·</span>
+      <span data-zh="纯本地开源项目（MIT License）" data-en="Local-first Open Source (MIT License)">纯本地开源项目（MIT License）</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/wwtplus/mdbrain" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/wwtplus/mdbrain/blob/main/docs/PRD.md" target="_blank" rel="noopener noreferrer">PRD</a>
+      <a href="https://github.com/wwtplus/mdbrain/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
