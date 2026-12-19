@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mdbrain — CLI 命令参考</title>
+  <meta
+    name="description"
+    content="mdbrain CLI 命令参考，查阅初始化、同步、日报、定时任务、日志、更新与 MCP 的参数和示例。"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./commands.css" />
+</head>
+<body class="reference">
+  <header class="nav-wrap">
+    <nav class="nav container">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V5l8 7 8-7v14" />
+          </svg>
+        </span>
+        <span class="brand-name">mdbrain</span>
+        <span class="brand-ver">v0.2.2</span>
+      </a>
+      <div class="nav-links">
+        <a class="home-link" href="./index.html" data-zh="首页" data-en="Home">首页</a>
+        <a href="./index.html#quickstart" data-zh="快速上手" data-en="Quickstart">快速上手</a>
+        <a class="reference-link" aria-current="page" href="./commands.html" data-zh="命令参考" data-en="CLI reference">命令参考</a>
+        <button id="langToggle" class="btn-ghost" type="button" aria-label="Switch language">EN</button>
+        <a
+          class="btn-primary"
+          aria-label="GitHub"
+          href="https://github.com/wwtplus/mdbrain"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="reference-layout container">
+    <aside class="reference-side">
+      <h1 data-zh="命令参考" data-en="CLI reference">命令参考</h1>
+      <div class="reference-controls">
+        <div class="reference-search" role="search">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input id="commandSearch" type="search" autocomplete="off" spellcheck="false" aria-label="搜索命令或参数" placeholder="搜索命令或参数" />
+          <kbd>/</kbd>
+          <button id="clearSearch" type="button" hidden aria-label="清空搜索">×</button>
+        </div>
+        <select id="commandPicker" aria-label="选择命令"></select>
+      </div>
+      <nav id="commandNav" aria-label="命令分类"></nav>
+    </aside>
+    <main id="commandDetail" tabindex="-1">
+      <noscript>请启用 JavaScript，或在终端运行 <code>mdbrain --help</code>。Enable JavaScript or run <code>mdbrain --help</code> in a terminal.</noscript>
+    </main>
+  </div>
+  <script src="./common.js"></script>
+  <script src="./commands.js"></script>
+</body>
+</html>

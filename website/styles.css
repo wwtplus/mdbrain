@@ -1115,3 +1115,29 @@ body {
     display: none;
   }
 }
+
+.nav-links a.reference-link[aria-current] {
+  color: var(--emerald);
+}
+
+@media (max-width: 960px) {
+  .nav-links a:not(.btn-primary):not(.reference-link):not(.home-link) {
+    display: none;
+  }
+  .nav-links a.reference-link:not(.btn-primary) {
+    display: inline-flex;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 580px) {
+  .nav { padding: 0 16px; gap: 10px; }
+  .nav-links { gap: 12px; }
+  .nav .brand-ver, .nav .btn-primary span { display: none; }
+  .nav .btn-primary { padding: 8px; }
+  .footer-links { flex-wrap: wrap; gap: 14px; }
+}
+
+@media (max-width: 365px) {
+  .nav .btn-primary { display: none; }
+}
