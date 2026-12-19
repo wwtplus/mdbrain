@@ -6,7 +6,7 @@
   <title>mdbrain — One Local Markdown Brain for All Your AI Agents</title>
   <meta
     name="description"
-    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness — shared memory, daily digests, SQLite FTS5, and evolving skills."
+    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness — shared memory, daily digests, SQLite FTS5, and shared skills."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,9 +61,7 @@
     <section class="hero container">
       <div class="eyebrow reveal">
         <span class="eyebrow-dot"></span>
-        <span data-zh="100% 本地纯 Markdown · SQLite FTS5 · 零向量库 · 零云端绑定" data-en="100% Local Markdown · SQLite FTS5 · Zero Vector DB · Local-First">
-          100% 本地纯 Markdown · SQLite FTS5 · 零向量库 · 零云端绑定
-        </span>
+        <span data-zh="本地 Markdown · SQLite 全文搜索 · 支持离线摘要" data-en="Local Markdown · SQLite full-text search · Offline digests">本地 Markdown · SQLite 全文搜索 · 支持离线摘要</span>
       </div>
 
       <h1 class="hero-title reveal">
@@ -85,7 +83,7 @@
           <code>npm i -g mdbrain-cli &amp;&amp; mdbrain init</code>
           <button class="copy-btn" data-copy="npm i -g mdbrain-cli && mdbrain init" type="button" data-zh="复制" data-en="Copy">复制</button>
         </div>
-        <a class="btn-outline" href="#quickstart" data-zh="30 秒快速上手 →" data-en="30s Quickstart →">30 秒快速上手 →</a>
+        <a class="btn-outline" href="#quickstart" data-zh="快速上手 →" data-en="Quickstart →">快速上手 →</a>
       </div>
 
       <!-- Interactive Terminal -->
@@ -103,7 +101,7 @@
               <button class="term-tab" data-tab="sync" type="button">sync</button>
               <button class="term-tab" data-tab="logs" type="button">logs --stats</button>
             </div>
-            <span class="term-badge">zsh · ~/mdbrain</span>
+            <span class="term-badge" data-zh="示例输出" data-en="Example output">示例输出</span>
           </div>
           <div class="terminal-body" id="terminalOutput" aria-live="polite"></div>
         </div>
@@ -112,12 +110,12 @@
       <!-- Metrics Bar -->
       <div class="metrics-bar reveal">
         <div class="metric-item">
-          <div class="metric-val">5+ <span class="metric-unit" data-zh="端" data-en="Agents">端</span></div>
-          <div class="metric-label" data-zh="已原生接入，插件化持续扩展" data-en="Native support & growing">已原生接入，插件化持续扩展</div>
+          <div class="metric-val">5 <span class="metric-unit" data-zh="款" data-en="Agents">款</span></div>
+          <div class="metric-label" data-zh="支持的 AI 助手" data-en="Supported integrations">支持的 AI 助手</div>
         </div>
         <div class="metric-item">
-          <div class="metric-val">74–94%</div>
-          <div class="metric-label" data-zh="0-Token 本地日志脱水压缩率" data-en="Local 0-token log dehydration">0-Token 本地日志脱水压缩率</div>
+          <div class="metric-val">22:30</div>
+          <div class="metric-label" data-zh="定时日报默认运行时间" data-en="Default time for scheduled digests">定时日报默认运行时间</div>
         </div>
         <div class="metric-item">
           <div class="metric-val">$0</div>
@@ -125,7 +123,7 @@
         </div>
         <div class="metric-item">
           <div class="metric-val">&le; 15 <span class="metric-unit" data-zh="行" data-en="lines">行</span></div>
-          <div class="metric-label" data-zh="固定预算热点索引，常驻 Token 恒定" data-en="Capped Hot Memory Map in CORE.md">固定预算热点索引，常驻 Token 恒定</div>
+          <div class="metric-label" data-zh="CORE.md 中的近期笔记目录" data-en="Recent notes index in CORE.md">CORE.md 中的近期笔记目录</div>
         </div>
       </div>
     </section>
@@ -135,9 +133,7 @@
       <div class="section-head reveal">
         <span class="section-kicker" data-zh="WHAT IS MDBRAIN" data-en="WHAT IS MDBRAIN">WHAT IS MDBRAIN</span>
         <h2 data-zh="它是你所有 AI Agent 的「本地共享外脑」" data-en="A Shared Local Brain for Every AI Agent You Use">它是你所有 AI Agent 的「本地共享外脑」</h2>
-        <p data-zh="当你同时在用 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 时，每个工具各自为战、互不记得彼此干过什么。mdbrain 用你电脑里一份透明的 Markdown 目录，把它们的记忆、每日进度与个人习惯彻底打通。" data-en="When you switch between Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness, every agent starts with amnesia. mdbrain unifies their memory, daily progress, and rules in one transparent local Markdown folder.">
-          当你同时在用 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 时，每个工具各自为战、互不记得彼此干过什么。mdbrain 用你电脑里一份透明的 Markdown 目录，把它们的记忆、每日进度与个人习惯彻底打通。
-        </p>
+        <p data-zh="对话记录散落在不同工具里。mdbrain 把日报、项目笔记和个人偏好保存在同一个本地目录，换个助手也能查到之前的决定。" data-en="mdbrain keeps digests, project notes and preferences in one local folder. When you switch assistants, you can look up decisions you’ve already made.">对话记录散落在不同工具里。mdbrain 把日报、项目笔记和个人偏好保存在同一个本地目录，换个助手也能查到之前的决定。</p>
       </div>
 
       <div class="why-layout">
@@ -173,20 +169,20 @@
 
         <div class="compare-card compare-good spotlight reveal">
           <div class="compare-head">
-            <span class="badge-good" data-zh="用上 mdbrain 之后（真实日常体验）" data-en="With mdbrain (Everyday Workflow)">用上 mdbrain 之后（真实日常体验）</span>
+            <span class="badge-good" data-zh="接入后可以这样问" data-en="Try asking your assistant">接入后可以这样问</span>
           </div>
           <div class="scenario-list">
             <div class="scenario-item">
               <div class="scenario-q" data-zh="「昨天干了什么？还有哪些没收尾？」" data-en="“What did I do yesterday, and what’s left?”">「昨天干了什么？还有哪些没收尾？」</div>
-              <div class="scenario-a" data-zh="任意 Agent 自动调用 list_recent + read_memory，秒读昨天的跨端摘要 daily/YYYY-MM-DD.md 精准作答。" data-en="Any agent calls list_recent + read_memory to read yesterday's cross-agent digest in milliseconds.">任意 Agent 自动调用 <code>list_recent</code> + <code>read_memory</code>，秒读昨天的跨端摘要精准作答。</div>
+              <div class="scenario-a" data-zh="助手可以从昨天的日报里找出进展和待办。" data-en="Your assistant can look up progress and open tasks in yesterday’s digest.">助手可以从昨天的日报里找出进展和待办。</div>
             </div>
             <div class="scenario-item">
               <div class="scenario-q" data-zh="「上午在 Claude Code 定的鉴权方案和坑是什么？」" data-en="“What was the auth decision & pitfall from Claude Code?”">「上午在 Claude Code 定的鉴权方案和坑是什么？」</div>
-              <div class="scenario-a" data-zh="下午在 Codex / OpenCode 中通过 search_memory 秒查共享笔记，跨工具无缝接力继续写代码。" data-en="Codex or OpenCode queries search_memory via stdio MCP and picks up right where you left off.">下午在 Codex / OpenCode 中通过 <code>search_memory</code> 秒查共享笔记，跨工具无缝接力。</div>
+              <div class="scenario-a" data-zh="把方案存进项目笔记后，下午换到 Codex 或 OpenCode 也能查到。" data-en="Save the decision in a project note and look it up later from Codex or OpenCode.">把方案存进项目笔记后，下午换到 Codex 或 OpenCode 也能查到。</div>
             </div>
             <div class="scenario-item">
               <div class="scenario-q" data-zh="「帮我把这个服务部署到 Ubuntu 服务器上」" data-en="“Deploy this service to my Ubuntu server”">「帮我把这个服务部署到 Ubuntu 服务器上」</div>
-              <div class="scenario-a" data-zh="Agent 扫一眼 CORE.md 热点目录，主动查出你的服务器别名与部署习惯，不再反复追问基础信息。" data-en="The agent spots your pinned server note in CORE.md's Hot Memory Map and fetches details before asking.">Agent 扫一眼 <code>CORE.md</code> 热点目录，主动查出你的服务器信息与偏好，不再反复追问。</div>
+              <div class="scenario-a" data-zh="把服务器别名和部署偏好写进笔记，助手就能在部署前查阅。" data-en="Save server aliases and deployment preferences in a note your assistant can consult before deploying.">把服务器别名和部署偏好写进笔记，助手就能在部署前查阅。</div>
             </div>
           </div>
         </div>
@@ -197,10 +193,8 @@
     <section id="agents" class="section container">
       <div class="section-head reveal">
         <span class="section-kicker" data-zh="MULTI-AGENT SYNC" data-en="MULTI-AGENT SYNC">MULTI-AGENT SYNC</span>
-        <h2 data-zh="开箱兼容主流本地 AI Agent，持续扩展" data-en="Works Across Local AI Agents — And Growing">开箱兼容主流本地 AI Agent，持续扩展</h2>
-        <p data-zh="首批已完整打通以下 5 端（持续新增中）。自动探测本机已安装工具，所有已有配置在修改前强制备份为 *.bak.<timestamp>，绝不静默覆盖。" data-en="Currently ships with 5 first-class integrations (and expanding). Auto-detects installed agents and backs up existing configs to *.bak.<timestamp> before any change.">
-          首批已完整打通以下 5 端（持续新增中）。自动探测本机已安装工具，所有已有配置在修改前强制备份为 <code>*.bak.&lt;timestamp&gt;</code>，绝不静默覆盖。
-        </p>
+        <h2 data-zh="支持这五款 AI 助手" data-en="Works with five AI assistants">支持这五款 AI 助手</h2>
+        <p data-zh="运行 mdbrain sync 时会检测本机客户端，修改已有配置前会自动备份。" data-en="Run mdbrain sync to detect installed clients and back up existing settings before changing them.">运行 mdbrain sync 时会检测本机客户端，修改已有配置前会自动备份。</p>
       </div>
 
       <div class="agent-grid">
@@ -275,9 +269,7 @@
             <span class="agent-name" data-zh="更多 Agent 持续接入" data-en="More Agents Coming">更多 Agent 持续接入</span>
             <span class="agent-tag">Plugin</span>
           </div>
-          <p class="agent-more-desc" data-zh="插件化 Adapter 架构，持续扩展 Cursor、Windsurf、Cline 等本地工具，欢迎提 Issue 或 PR。" data-en="Plugin-based adapter architecture — expanding to Cursor, Windsurf, Cline & more. PRs welcome.">
-            插件化 Adapter 架构，持续扩展 Cursor、Windsurf、Cline 等本地工具，欢迎提 Issue 或 PR。
-          </p>
+          <p class="agent-more-desc" data-zh="希望支持其他工具？欢迎在 GitHub 上提交 Issue 或 PR。" data-en="Want to connect another tool? Open an issue or pull request on GitHub.">希望支持其他工具？欢迎在 GitHub 上提交 Issue 或 PR。</p>
         </div>
       </div>
     </section>
@@ -286,43 +278,33 @@
     <section id="architecture" class="section container">
       <div class="section-head reveal">
         <span class="section-kicker" data-zh="ARCHITECTURE" data-en="ARCHITECTURE">ARCHITECTURE</span>
-        <h2 data-zh="四层冷热分层架构，把每 1 个 Token 花在刀刃上" data-en="4-Layer Cold/Hot Architecture, Built for Token Discipline">四层冷热分层架构，把每 1 个 Token 花在刀刃上</h2>
-        <p data-zh="原始会话留在原地作冷备，本地脚本先脱水脱敏，再由你选择的轻量模型或离线 Ollama 提炼入库。" data-en="Raw logs stay untouched as cold storage. Local scripts dehydrate and redact before lightweight LLM distillation.">
-          原始会话留在原地作冷备，本地脚本先脱水脱敏，再由你选择的轻量模型或离线 Ollama 提炼入库。
-        </p>
+        <h2 data-zh="从工作记录到可搜索的日报" data-en="From work sessions to searchable digests">从工作记录到可搜索的日报</h2>
+        <p data-zh="原始日志保留在各工具的目录里。mdbrain 在本机整理记录，按你选择的方式生成日报。" data-en="Original logs stay in each tool’s folder. mdbrain prepares records locally and uses your chosen method to create a digest.">原始日志保留在各工具的目录里。mdbrain 在本机整理记录，按你选择的方式生成日报。</p>
       </div>
 
       <div class="arch-grid">
         <div class="arch-card spotlight reveal">
-          <div class="arch-step-num">01 · L0 COLD DATA</div>
-          <h3 data-zh="五端原始日志 + Git Log" data-en="5 Agent Logs + Git Log">五端原始日志 + Git Log</h3>
-          <p data-zh="按单条消息时间戳归属日期，跨天同一会话互不重复；配合 15 分钟空闲静默期，绝不打断活跃对话。" data-en="Turn-level date attribution with per-day watermarks and a 15-minute idle guard so active chats stay undisturbed.">
-            按单条消息时间戳归属日期，跨天同一会话互不重复；配合 15 分钟空闲静默期，绝不打断活跃对话。
-          </p>
+          <div class="arch-step-num">01 · SESSION LOGS</div>
+          <h3 data-zh="收集当天的工作记录" data-en="Collect the day’s activity">收集当天的工作记录</h3>
+          <p data-zh="按日期读取本机会话和相关 Git 提交。定时任务默认跳过最近 15 分钟内仍有活动的会话。" data-en="Read local sessions and related Git commits by date. Scheduled runs skip sessions active in the last 15 minutes by default.">按日期读取本机会话和相关 Git 提交。定时任务默认跳过最近 15 分钟内仍有活动的会话。</p>
         </div>
 
         <div class="arch-card spotlight reveal">
-          <div class="arch-step-num">02 · 0-TOKEN PREPROCESS</div>
-          <h3 data-zh="本地脱水 + 密钥脱敏" data-en="Local Dehydrate & Redact">本地脱水 + 密钥脱敏</h3>
-          <p data-zh="自动剔除超长代码块与 base64，正真实测压缩 74%～94%；自动拦截 API Key、Bearer、PEM 私钥为 [REDACTED]。" data-en="Strips huge code blocks & base64 (74–94% reduction) and replaces API keys, Bearer tokens, and PEM keys with [REDACTED].">
-            自动剔除超长代码块与 base64，真实日志压缩 74%～94%；自动拦截 API Key、Bearer、PEM 私钥为 <code>[REDACTED]</code>。
-          </p>
+          <div class="arch-step-num">02 · LOCAL FILTERING</div>
+          <h3 data-zh="精简记录，遮盖敏感信息" data-en="Trim logs and redact secrets">精简记录，遮盖敏感信息</h3>
+          <p data-zh="在本机精简长代码块和编码数据，遮盖可识别的密钥。自动脱敏仍可能遗漏敏感信息。" data-en="Long code blocks and encoded data are trimmed locally. Redaction masks recognized keys but may miss sensitive details.">在本机精简长代码块和编码数据，遮盖可识别的密钥。自动脱敏仍可能遗漏敏感信息。</p>
         </div>
 
         <div class="arch-card spotlight reveal">
-          <div class="arch-step-num">03 · L1–L3 MARKDOWN VAULT</div>
-          <h3 data-zh="轻量提炼 + 热点目录" data-en="Distilled Vault + Hot Map">轻量提炼 + 热点目录</h3>
-          <p data-zh="原生 fetch 适配 OpenAI Compatible / Anthropic / Gemini / Ollama，提炼结构化 daily/ 并刷新热点索引。" data-en="Zero-bloat native fetch supports OpenAI-compatible APIs, Anthropic, Gemini, or local Ollama to distill daily/ notes.">
-            原生 <code>fetch</code> 适配 OpenAI Compatible / Anthropic / Gemini / Ollama，提炼结构化 <code>daily/</code> 并刷新热点索引。
-          </p>
+          <div class="arch-step-num">03 · MARKDOWN VAULT</div>
+          <h3 data-zh="保存 Markdown 日报" data-en="Save a Markdown digest">保存 Markdown 日报</h3>
+          <p data-zh="使用已登录的 CLI、当前助手、本地模型、API 或离线摘要。日报按日期保存在 daily/ 目录。" data-en="Use a signed-in CLI, your current assistant, a local model, an API or offline mode. Find digests by date in daily/.">使用已登录的 CLI、当前助手、本地模型、API 或离线摘要。日报按日期保存在 daily/ 目录。</p>
         </div>
 
         <div class="arch-card spotlight reveal">
           <div class="arch-step-num">04 · STDIO MCP + FTS5</div>
-          <h3 data-zh="按需毫秒检索与读写" data-en="On-Demand stdio MCP">按需毫秒检索与读写</h3>
-          <p data-zh="仅暴露 4 个低 Token 工具（search / read / write / list_recent），内置中英文 CJK+BM25 检索引擎，零常驻端口。" data-en="Exposes just 4 minimal tools powered by CJK-aware SQLite FTS5 BM25 — zero background daemons or open ports.">
-            仅暴露 4 个低 Token 工具（search / read / write / list_recent），内置中英文 CJK+BM25 检索引擎，零常驻端口。
-          </p>
+          <h3 data-zh="在对话里查阅笔记" data-en="Look up notes in chat">在对话里查阅笔记</h3>
+          <p data-zh="接入的助手可以通过 MCP 搜索、读取和保存笔记。中英文全文搜索在本机完成。" data-en="Connected assistants can search, read and save notes through MCP. Chinese and English full-text search runs locally.">接入的助手可以通过 MCP 搜索、读取和保存笔记。中英文全文搜索在本机完成。</p>
         </div>
       </div>
     </section>
@@ -343,10 +325,8 @@
                 <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
               </svg>
             </div>
-            <h3 data-zh="固定预算热点目录（Hot Memory Map）" data-en="Fixed-Budget Hot Memory Map">固定预算热点目录（Hot Memory Map）</h3>
-            <p data-zh="解决「AI 不知道你存过什么」的隐晦提问盲区：在 CORE.md 底部自动维护 <= 15 行的置顶 + LRU 目录，哪怕存一万篇笔记，常驻 Token 也恒定不变。" data-en="Solves the unknown-unknowns blind spot: auto-maintains a <=15-line pinned + LRU map in CORE.md so agents spot implicit references without ever bloating context.">
-              解决「AI 不知道你存过什么」的隐晦提问盲区：在 <code>CORE.md</code> 底部自动维护 <code>&lt;= 15</code> 行的置顶 + LRU 目录，哪怕存一万篇笔记，常驻 Token 也恒定不变。
-            </p>
+            <h3 data-zh="让助手找到常用笔记" data-en="Keep frequently used notes in reach">让助手找到常用笔记</h3>
+            <p data-zh="CORE.md 中的简短目录会列出置顶笔记、近期更新和最近几天的日报。助手可以按需读取相关内容。" data-en="A short index in CORE.md lists pinned notes, recent edits and daily digests so assistants can open relevant notes on demand.">CORE.md 中的简短目录会列出置顶笔记、近期更新和最近几天的日报。助手可以按需读取相关内容。</p>
           </div>
           <div class="mini-code">
             <div class="mini-code-title">CORE.md · Auto-maintained</div>
@@ -366,22 +346,20 @@
                 <path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 6-6"/>
               </svg>
             </div>
-            <h3 data-zh="全链路运行日志、Token 账单与 MCP 审计" data-en="Token Bills & MCP Audit Logs">全链路运行日志、Token 账单与 MCP 审计</h3>
-            <p data-zh="按月分片 JSONL 记录每次提炼的输入/输出/思考 Token、脱水压缩率，以及五端每次 MCP 查询词与命中数，永不记录原始正文与密钥。" data-en="Monthly JSONL logs record per-model token bills (including reasoning tokens), dehydration ratios, and every MCP tool call — never logging raw secrets or note bodies.">
-              按月分片 JSONL 记录每次提炼的输入/输出/思考 Token、脱水压缩率，以及五端每次 MCP 查询词与命中数，永不记录原始正文与密钥。
-            </p>
+            <h3 data-zh="查看运行记录和 Token 用量" data-en="Review activity and token usage">查看运行记录和 Token 用量</h3>
+            <p data-zh="运行 mdbrain logs --stats，查看摘要和 MCP 调用统计。只有模型返回用量时才会统计相应的 Token。" data-en="Run mdbrain logs --stats for digest and MCP activity. Token counts are included when the model reports them.">运行 mdbrain logs --stats，查看摘要和 MCP 调用统计。只有模型返回用量时才会统计相应的 Token。</p>
           </div>
           <div class="mini-stats">
             <div class="stat-row">
-              <span data-zh="本地日志脱水" data-en="Local Dehydration">本地日志脱水</span>
+              <span data-zh="示例 · 文本缩减比例" data-en="Example · Text reduction">示例 · 文本缩减比例</span>
               <span class="c-green">83%</span>
             </div>
             <div class="progress-track"><div class="progress-fill fill-green" style="width: 83%"></div></div>
             <div class="stat-row" style="margin-top: 12px;">
-              <span data-zh="MCP 检索命中率" data-en="MCP Hit Rate">MCP 检索命中率</span>
-              <span class="c-blue">92%</span>
+              <span data-zh="示例 · 有结果的搜索占比" data-en="Example · Searches with results">示例 · 有结果的搜索占比</span>
+              <span class="c-blue">91%</span>
             </div>
-            <div class="progress-track"><div class="progress-fill fill-blue" style="width: 92%"></div></div>
+            <div class="progress-track"><div class="progress-fill fill-blue" style="width: 91%"></div></div>
           </div>
         </article>
 
@@ -393,9 +371,7 @@
             </svg>
           </div>
           <h3 data-zh="一切皆标准 Markdown" data-en="Pure Standard Markdown">一切皆标准 Markdown</h3>
-          <p data-zh="零第三方笔记软件锁死，Git 原生备份；SQLite 索引随时可用 mdbrain reindex --full 100% 重建。" data-en="Zero vendor lock-in and Git-native. Rebuild the SQLite index from scratch anytime via mdbrain reindex --full.">
-            零第三方笔记软件锁死，Git 原生备份；SQLite 索引随时可用 <code>mdbrain reindex --full</code> 100% 重建。
-          </p>
+          <p data-zh="用任意编辑器读写笔记，也可以用 Git 备份。需要重建搜索索引时运行 mdbrain reindex --full。" data-en="Edit notes in any text editor and back them up with Git. Run mdbrain reindex --full to rebuild the search index.">用任意编辑器读写笔记，也可以用 Git 备份。需要重建搜索索引时运行 mdbrain reindex --full。</p>
         </article>
 
         <article class="bento-card spotlight reveal">
@@ -405,9 +381,7 @@
             </svg>
           </div>
           <h3 data-zh="修改前强制备份" data-en="Safe-by-Default Sync">修改前强制备份</h3>
-          <p data-zh="任何软链接或配置文件注入前，自动生成 *.bak.<timestamp> 备份并支持 --dry-run 预览，绝不静默覆盖。" data-en="Every symlink or config edit creates an automatic *.bak.<timestamp> backup first, with full --dry-run preview.">
-            任何软链接或配置文件注入前，自动生成 <code>*.bak.&lt;timestamp&gt;</code> 备份并支持 <code>--dry-run</code> 预览。
-          </p>
+          <p data-zh="同步时会先备份需要改动的已有配置。想查看哪些文件会受影响，可运行 mdbrain sync --dry-run。" data-en="Sync backs up existing settings before changing them. To see which files would change, run mdbrain sync --dry-run.">同步时会先备份需要改动的已有配置。想查看哪些文件会受影响，可运行 mdbrain sync --dry-run。</p>
         </article>
 
         <article class="bento-card spotlight reveal">
@@ -416,10 +390,8 @@
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
           </div>
-          <h3 data-zh="中英文 SQLite FTS5" data-en="Bilingual SQLite FTS5">中英文 SQLite FTS5</h3>
-          <p data-zh="内置 CJK 字符级分词与 BM25 标题/标签加权，支持单字、中文短语与中英混合毫秒检索。" data-en="Built-in CJK-aware tokenization with BM25 title & tag weighting handles Chinese phrases and mixed queries effortlessly.">
-            内置 CJK 字符级分词与 BM25 标题/标签加权，支持单字、中文短语与中英混合毫秒检索。
-          </p>
+          <h3 data-zh="中英文全文搜索" data-en="Search in Chinese and English">中英文全文搜索</h3>
+          <p data-zh="用中文短语、英文关键词或两者的组合查找笔记。标题和标签中的匹配会获得更高权重。" data-en="Search notes using Chinese phrases, English keywords or both. Matches in titles and tags carry more weight.">用中文短语、英文关键词或两者的组合查找笔记。标题和标签中的匹配会获得更高权重。</p>
         </article>
 
         <article class="bento-card spotlight reveal">
@@ -428,10 +400,8 @@
               <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
             </svg>
           </div>
-          <h3 data-zh="系统原生定时调度" data-en="Native System Scheduler">系统原生定时调度</h3>
-          <p data-zh="一键安装 macOS launchd / Linux cron，支持每 3 小时补扫近 2 天，无新空闲会话时 0 Token 自动退出。" data-en="Native macOS launchd & Linux cron support with 3-hour incremental runs and 2-day lookback — 0 tokens when idle.">
-            一键安装 macOS <code>launchd</code> / Linux <code>cron</code>，支持每 3 小时补扫近 2 天，无新会话 0 Token 退出。
-          </p>
+          <h3 data-zh="按自己的节奏生成日报" data-en="Choose when digests run">按自己的节奏生成日报</h3>
+          <p data-zh="定时任务可以每天运行，也可以按小时间隔运行。没有新增或更新的记录时，不会调用模型。" data-en="Schedule daily runs or choose an interval in hours. Runs without new or updated records skip the model call.">定时任务可以每天运行，也可以按小时间隔运行。没有新增或更新的记录时，不会调用模型。</p>
         </article>
       </div>
     </section>
@@ -440,10 +410,8 @@
     <section id="quickstart" class="section container">
       <div class="section-head reveal">
         <span class="section-kicker" data-zh="GET STARTED" data-en="GET STARTED">GET STARTED</span>
-        <h2 data-zh="30 秒本地跑起来" data-en="Up and Running in 30 Seconds">30 秒本地跑起来</h2>
-        <p data-zh="只需 Node.js >= 20，一行全局安装，零外部数据库，零云端账号。" data-en="Requires Node.js >= 20. One-line install, zero external databases, zero cloud accounts.">
-          只需 Node.js &gt;= 20，一行全局安装，零外部数据库，零云端账号。
-        </p>
+        <h2 data-zh="生成第一份工作日报" data-en="Create your first daily digest">生成第一份工作日报</h2>
+        <p data-zh="需要 Node.js 20 或更高版本。可以使用已登录的 AI 工具，也可以选择离线摘要。" data-en="Requires Node.js 20 or later. Use a tool you’re already signed in to or choose offline mode.">需要 Node.js 20 或更高版本。可以使用已登录的 AI 工具，也可以选择离线摘要。</p>
       </div>
 
       <div class="steps-grid">
@@ -452,15 +420,16 @@
             <span class="step-num">01</span>
             <button
               class="copy-btn copy-sm"
-              data-copy="npm install -g mdbrain-cli && mdbrain init"
+              data-copy="npm install -g mdbrain-cli &amp;&amp; mdbrain init"
               type="button"
               data-zh="复制"
               data-en="Copy"
             >复制</button>
           </div>
-          <h3 data-zh="安装并初始化知识库" data-en="Install & Initialize Vault">安装并初始化知识库</h3>
+          <h3 data-zh="安装并初始化知识库" data-en="Install and set up mdbrain">安装并初始化知识库</h3>
+          <p data-zh="在向导中选择摘要方式和更新偏好。默认知识库保存在 ~/mdbrain/。" data-en="Choose how to create digests and handle updates. Your notes live in ~/mdbrain/ by default.">在向导中选择摘要方式和更新偏好。默认知识库保存在 ~/mdbrain/。</p>
           <pre><code>npm install -g mdbrain-cli
-mdbrain init             # 选择摘要方式和更新偏好</code></pre>
+mdbrain init</code></pre>
         </div>
 
         <div class="step-card spotlight reveal">
@@ -468,16 +437,16 @@ mdbrain init             # 选择摘要方式和更新偏好</code></pre>
             <span class="step-num">02</span>
             <button
               class="copy-btn copy-sm"
-              data-copy="mdbrain sync --dry-run && mdbrain sync && mdbrain status"
+              data-copy="mdbrain sync &amp;&amp; mdbrain status"
               type="button"
               data-zh="复制"
               data-en="Copy"
             >复制</button>
           </div>
-          <h3 data-zh="一键接入本机多端 Agent" data-en="Sync All Local Agents">一键接入本机多端 Agent</h3>
-          <pre><code>mdbrain sync --dry-run   # 预览备份与软链接
-mdbrain sync             # 正式同步规则与 MCP
-mdbrain status           # 一屏体检五端状态</code></pre>
+          <h3 data-zh="接入本机的 AI 助手" data-en="Connect your AI assistants">接入本机的 AI 助手</h3>
+          <p data-zh="同步共享规则、技能和 MCP 配置，查看接入状态。同步后请重启已打开的客户端。" data-en="Sync rules, skills and MCP settings, then check which assistants are connected. Restart any open clients.">同步共享规则、技能和 MCP 配置，查看接入状态。同步后请重启已打开的客户端。</p>
+          <pre><code>mdbrain sync
+mdbrain status</code></pre>
         </div>
 
         <div class="step-card spotlight reveal">
@@ -485,15 +454,16 @@ mdbrain status           # 一屏体检五端状态</code></pre>
             <span class="step-num">03</span>
             <button
               class="copy-btn copy-sm"
-              data-copy="mdbrain digest --dry-run"
+              data-copy="mdbrain digest"
               type="button"
               data-zh="复制"
               data-en="Copy"
             >复制</button>
           </div>
-          <h3 data-zh="无需另配 API Key" data-en="No extra API key required">无需另配 API Key</h3>
-          <p data-zh="选择 Codex 或 Antigravity CLI 后，先在本地预览将发送的内容。当前 Agent 模式下，重启客户端后直接请它用 mdbrain 整理今天的工作。" data-en="Preview redacted records locally before sending them to Codex or Antigravity CLI. In Agent mode, restart the client and ask it to summarize today with mdbrain.">选择 Codex 或 Antigravity CLI 后，先在本地预览将发送的内容。当前 Agent 模式下，重启客户端后直接请它用 mdbrain 整理今天的工作。</p>
-          <pre><code>mdbrain digest --dry-run</code></pre>
+          <h3 data-zh="无需额外配置 API Key" data-en="No extra API key required">无需额外配置 API Key</h3>
+          <p data-zh="运行下方命令，将今天的工作记录整理成 Markdown 日报。可以直接使用已登录的 Codex CLI 或 Antigravity CLI，也支持离线摘要。" data-en="Run this command to turn today’s work into a Markdown digest. Use your signed-in Codex or Antigravity CLI, or choose offline mode.">运行下方命令，将今天的工作记录整理成 Markdown 日报。可以直接使用已登录的 Codex CLI 或 Antigravity CLI，也支持离线摘要。</p>
+          <pre><code>mdbrain digest</code></pre>
+          <p data-zh="如果选择了「当前 Agent」，跳过这条命令，直接对助手说「用 mdbrain 整理今天的工作并保存日报」。" data-en="Chose Current Agent? Skip the command and ask your assistant to “Use mdbrain to summarize today’s work and save the digest.”">如果选择了「当前 Agent」，跳过这条命令，直接对助手说「用 mdbrain 整理今天的工作并保存日报」。</p>
         </div>
 
         <div class="step-card spotlight reveal">
@@ -501,17 +471,23 @@ mdbrain status           # 一屏体检五端状态</code></pre>
             <span class="step-num">04</span>
             <button
               class="copy-btn copy-sm"
-              data-copy="mdbrain schedule install --digest-only && mdbrain logs --stats"
+              data-copy="mdbrain schedule install --digest-only"
               type="button"
               data-zh="复制"
               data-en="Copy"
             >复制</button>
           </div>
-          <h3 data-zh="可选定时摘要（当前 Agent 模式跳过）" data-en="Optional scheduling (skip in Agent mode)">可选定时摘要（当前 Agent 模式跳过）</h3>
-          <pre><code>mdbrain schedule install --digest-only
-mdbrain logs --stats</code></pre>
+          <h3 data-zh="定时生成日报（可选）" data-en="Schedule daily digests (optional)">定时生成日报（可选）</h3>
+          <p data-zh="在 macOS 或 Linux 上启用后，默认每天 22:30 检查今天和昨天的记录。有新内容时更新对应日期的日报。" data-en="On macOS or Linux, the job checks today’s and yesterday’s records at 22:30 by default and updates each digest when it finds new activity.">在 macOS 或 Linux 上启用后，默认每天 22:30 检查今天和昨天的记录。有新内容时更新对应日期的日报。</p>
+          <pre><code>mdbrain schedule install --digest-only</code></pre>
+          <p data-zh="「当前 Agent」模式只支持在对话中手动生成日报，请跳过这一步。" data-en="Skip this step in Current Agent mode. Digests in this mode require a request in chat.">「当前 Agent」模式只支持在对话中手动生成日报，请跳过这一步。</p>
         </div>
       </div>
+      <aside class="privacy-note">
+        <h3 data-zh="日报与隐私" data-en="Digest privacy">日报与隐私</h3>
+        <p data-zh="使用云端 CLI、API 或当前助手生成日报时，客户端或服务可能收到多个工具的对话摘录、项目名、文件路径、命令和 Git 提交信息。想在本机完成整理，可以选择离线摘要或本机 Ollama。" data-en="Cloud CLIs, APIs or your current assistant may receive conversation excerpts from multiple tools, project names, file paths, commands and Git commit details. For local processing, choose offline mode or local Ollama.">使用云端 CLI、API 或当前助手生成日报时，客户端或服务可能收到多个工具的对话摘录、项目名、文件路径、命令和 Git 提交信息。想在本机完成整理，可以选择离线摘要或本机 Ollama。</p>
+        <p data-zh="如果想检查哪些记录会用于生成日报，可以运行 mdbrain digest --dry-run。它只在终端显示脱敏后的记录，不调用模型，也不保存日报。" data-en="To inspect the records for a digest, optionally run mdbrain digest --dry-run. It displays redacted records in your terminal without calling a model or saving a digest.">如果想检查哪些记录会用于生成日报，可以运行 mdbrain digest --dry-run。它只在终端显示脱敏后的记录，不调用模型，也不保存日报。</p>
+      </aside>
     </section>
   </main>
 
@@ -520,7 +496,7 @@ mdbrain logs --stats</code></pre>
       <span class="brand-mark brand-mark-sm" aria-hidden="true">M</span>
       <strong>mdbrain</strong>
       <span class="sep">·</span>
-      <span data-zh="纯本地开源项目（MIT License）" data-en="Local-first Open Source (MIT License)">纯本地开源项目（MIT License）</span>
+      <span data-zh="本地优先 · MIT 开源" data-en="Local-first · MIT license">本地优先 · MIT 开源</span>
     </div>
     <div class="footer-links">
       <a href="https://github.com/wwtplus/mdbrain" target="_blank" rel="noopener noreferrer">GitHub</a>

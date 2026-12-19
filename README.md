@@ -1,120 +1,96 @@
 # mdbrain
 
-> **One local Markdown brain for all your AI agents — shared memory, daily digests, and evolving skills.**
+> **One local Markdown brain for all your AI agents — shared notes, daily digests, and reusable skills.**
 >
 > 一份本地 Markdown，让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享记忆。无需另配 API Key 即可开始。
 
----
+上午在 Claude Code 里定下的方案，下午换到 Codex 也能接着用。把决策记到项目笔记里，或把当天的对话和 Git 提交整理成日报。接入同一知识库的助手就能按需查阅这些记录。
 
-## 为什么做 `mdbrain`？
+## 快速上手
 
-如果你同时在用 **Claude Code、Codex、Antigravity、OpenCode** 等多个本地 AI Agent，一定遇到过这 4 个痛点：
+### 1. 安装并初始化
 
-1. **换个工具就失忆**：上午在 Claude Code 里定好的方案和踩过的坑，下午切到 Codex 还得重说一遍。
-2. **第二天忘了昨天干了啥**：各家会话日志散落在不同目录，没法跨工具一键回顾昨天进度和未完待办。
-3. **云端/向量记忆太黑盒**：不知道 AI 到底记了什么、有没有记错、有没有泄露隐私，删改困难还额外烧 Embedding 费用。
-4. **重复踩坑无法沉淀**：同样的排查步骤和工作流反复教，却没有一套跨所有 Agent 通用的技能进化闭环。
-
-**`mdbrain` 的解法极其克制：**
-* **100% 本地纯 Markdown**：零云端绑定、零重型向量数据库，人用任何编辑器可直接读写，Git 原生备份。
-* **冷热分层、极度省 Token**：主库只存高密度摘要与结构化知识，原始对话留在各端本地作冷备；本地 SQLite FTS5 索引实现毫秒级检索，**0 后台 Embedding 费用**。
-* **四层闭环自动进化**：静态全局规则 + 每日日志脱水摘要 + 每周记忆整理消冲突 + 人工把关的 `SKILL.md` 技能提炼与多端同步。
-
----
-
-## 核心架构（四层闭环）
-
-```text
-各 Agent 本地原始会话日志（Claude Code / Codex / Antigravity / OpenCode） + Git Log  [L0 原始冷数据]
-        │
-        ▼  mdbrain digest（本地脱水过滤 + 脱敏 + 轻量模型摘要，每日定时）
-daily/YYYY-MM-DD.md                                                                 [L2 每日情景摘要]
-        │
-        ▼  mdbrain consolidate（每周整理：晋升 / 消冲突 / 归档 / 技能草拟）
-        ├──▶ CORE.md / projects/ / notes/                                           [L1 & L3 长期记忆]
-        └──▶ skills-inbox/ ──(人工确认)──▶ skills/<name>/SKILL.md                    [L3 共享技能库]
-                                                  │
-                       ┌──────────────────────────┴──────────────────────────┐
-                       ▼                                                     ▼
-           全局规则 & skills 软链接同步                              本地轻量 MCP Server
- (Claude Code / Codex / Antigravity / OpenCode)                 (跨项目安全检索与读写)
-```
-
----
-
-## 数据目录结构（默认 `~/mdbrain/`）
-
-```text
-~/mdbrain/
-├── CORE.md                 # 全局核心规则与个人偏好（精简 <200 行，软链接同步各端）
-├── daily/                  # 每日跨端工作摘要（如 2026-12-13.md）
-├── monthly/                # 月度压缩归档（如 2026-12.md）
-├── projects/               # 按项目沉淀的架构、决策、规范、踩坑记录
-├── notes/                  # 个人知识笔记、技术复盘与思考
-├── skills/                 # 正式生效的共享技能（SKILL.md，软链接同步各端）
-├── skills-inbox/           # 自动提炼的候选技能待审箱（人工确认后移入 skills/）
-└── .mdbrain/               # 内部配置与可随时重建的本地 SQLite FTS5 索引（不入 Git）
-```
-
----
-
-## 快速安装与极简 CLI
+需要 Node.js 20 或更高版本。运行向导，选择摘要方式和更新偏好。默认知识库在 `~/mdbrain/`。
 
 ```bash
-# 0. 全局安装（Node.js >= 20）
 npm install -g mdbrain-cli
-
-# 1. 创建知识库，选择摘要方式和更新偏好（--yes 跳过交互）
 mdbrain init
+```
 
-# 2. 探测本机四端 Agent 并同步全局规则、skills 软链接与 MCP 配置（自动备份原文件）
+**没有 API Key 也能生成日报。** 根据你平时使用的工具，在向导里选一项即可。
+
+| 你的使用习惯 | 在向导中选择 |
+| --- | --- |
+| 已在 Codex CLI 用 ChatGPT 登录 | 1. Codex CLI |
+| 已在 Antigravity CLI 用 Google 账户登录 | 2. Antigravity CLI（agy） |
+| 想直接在 Claude Code 等客户端的对话里整理日报 | 3. 当前 Agent |
+| 想用本机 Ollama 或自己的 API | 4. Ollama / API |
+| 不调用模型，只在本机整理记录 | 5. 离线摘要 |
+
+以后可重新运行 `mdbrain init` 切换方式。直接按回车保留当前摘要设置。首次跳过配置时使用离线摘要。
+
+### 2. 接入本机的 AI 助手
+
+同步时会自动备份需要修改的已有配置。想先查看哪些文件会改动，可单独运行 `mdbrain sync --dry-run`。
+
+```bash
 mdbrain sync
-
-# 3. 一键体检：查看知识库、四端接入、LLM 配置与定时任务状态
 mdbrain status
+```
 
-# 4. 预览后生成日报。当前 Agent 模式在对话里请求整理，跳过第二条命令
-mdbrain digest --dry-run
+`sync` 会为检测到的客户端同步规则、技能和 MCP 配置。用 `mdbrain status` 查看接入结果，然后重启已打开的客户端。通常由客户端启动 `mdbrain mcp`，无需手动运行。
+
+### 3. 生成今天的日报
+
+**使用 Codex CLI 或 Antigravity CLI 时**，mdbrain 会使用已登录的账号，把今天的工作记录整理成 Markdown 日报。Ollama、API 和离线摘要也使用同一条命令。
+
+```bash
 mdbrain digest
+```
 
-# 5. 查看运行日志、按模型统计的 Token 账单与 MCP 读写审计
-mdbrain logs --stats
+**选择「当前 Agent」时**，跳过上面的命令，直接在重启后的客户端里说「用 mdbrain 整理今天的工作并保存日报」。
 
-# 6. 启动本地 stdio MCP Server（由 Claude Code / Codex / Antigravity / OpenCode 自动拉起）
-mdbrain mcp
+有新记录时，日报会保存到知识库的 `daily/YYYY-MM-DD.md`。没有新增或更新的记录时，mdbrain 会跳过本次生成。以后可以直接问接入的助手「昨天做了什么？还有哪些没完成？」
 
-# 7. 可选，每天生成摘要（当前 Agent 模式下手动触发）
+### 4. 定时生成日报（可选）
+
+macOS 和 Linux 用户可以安装定时任务。默认每天 22:30 检查今天和昨天的记录，暂时跳过最近 15 分钟仍有活动的会话。「当前 Agent」需要在对话中手动触发，请跳过这一步。
+
+```bash
 mdbrain schedule install --digest-only
 ```
 
-每周整理 `mdbrain consolidate` 和技能审核 `mdbrain skill review` 计划在 Phase 3 提供。
+可用 `mdbrain schedule status` 查看定时任务，用 `mdbrain schedule uninstall` 移除。想改为每 3 小时检查一次，可运行 `mdbrain schedule install --interval-hours 3`。
 
-### 没有 API Key，怎么选？
+## 隐私与用量
 
-在 `mdbrain init` 里选择摘要方式。再次运行可切换，`--yes` 保留原设置。
+- **哪些数据会交给模型？** 知识库保存在本机。选择云端 CLI、API 或当前 Agent 时，所选服务或客户端可能收到多个工具的对话摘录、项目名、文件路径、命令和 Git 提交信息。mdbrain 会在本地精简记录并遮盖可识别的密钥，但仍可能遗漏敏感信息。客户端也可能保留会话。
+- **想知道哪些记录会用于生成日报？** 可以运行 `mdbrain digest --dry-run`。它只在终端显示本次整理出的脱敏记录，不调用模型，也不写入日报。正式生成时会重新扫描，无需先预览或逐次确认。
+- **只想在本机生成日报？** 选择离线摘要或本机 Ollama。也可以用 `mdbrain digest --no-llm` 直接保存一份离线日报。完全离线使用时，还可用 `mdbrain update --mode off` 关闭自动检查更新。
+- **用的是哪个账号？** 选择 Codex 或 Antigravity CLI 前，请先在对应客户端登录。向导会征得同意，用固定短消息测试，成功后才保存设置。mdbrain 不复制登录令牌，失败时不会改用其他服务。用量和费用取决于客户端的账号、套餐及计费设置。参见 [Codex 登录](https://learn.chatgpt.com/docs/auth) 和 [Antigravity CLI 非交互使用](https://antigravity.google/docs/cli/headless/)。
+- **哪些助手能请求对话摘录？** 只有「当前 Agent」模式会开放 `prepare_digest` 和 `commit_digest`。所有接入此知识库的 MCP 客户端都能通过这两个工具请求材料和保存日报，请只接入可信客户端。
 
-| 使用场景 | 初始化选择 | 如何生成摘要 |
-| --- | --- | --- |
-| 已在 Codex CLI 用 ChatGPT 登录 | Codex CLI | `mdbrain digest` 或定时任务 |
-| 已在 Antigravity CLI 用 Google 账户登录 | Antigravity CLI（agy） | `mdbrain digest` 或定时任务 |
-| 正在使用 Claude Code 等 MCP 客户端 | 当前 Agent | 执行 `mdbrain sync`，重启客户端，告诉它“用 mdbrain 整理今天的工作并保存日报” |
-| 数据只留本机 | 离线摘要或本机 Ollama | `mdbrain digest` 或定时任务 |
+## 常用命令
 
-选择 CLI 后，向导会说明发送范围，征得同意后用固定短消息测试，成功才保存。请先在官方客户端完成登录。用量和费用由客户端实际使用的账号、套餐及计费设置决定。普通 `mdbrain status` 只做本地检查，`mdbrain status --test` 可重新发起一次 CLI 测试，可能消耗额度。
-
-**共享范围**　`mdbrain digest --dry-run` 可先在本地预览。云端 CLI 或当前 Agent 会收到跨工具的脱敏对话摘录、项目名、文件路径、命令和 Git 信息。脱敏无法识别所有隐私，客户端也可能保留会话。mdbrain 不复制登录令牌，失败时不会改用其他服务。参见 [Codex 登录](https://learn.chatgpt.com/docs/auth) 和 [Antigravity CLI 非交互使用](https://antigravity.google/docs/cli/headless/)。
-
-**当前 Agent 模式**　仅在此模式下向连接此库的 MCP 客户端开放 `prepare_digest` 和 `commit_digest`。请只连接可信客户端。由当前对话生成并提交摘要，无需额外启动模型。后台任务不会代替 Agent 工作或推进摘要进度。显式运行 `--no-llm` 仍会提交离线摘要。
+| 命令 | 用途 |
+| --- | --- |
+| `mdbrain status` | 查看知识库、客户端、摘要设置和定时任务状态，不调用模型 |
+| `mdbrain status --test` | 向选定的 Codex 或 Antigravity CLI 发送测试消息，可能消耗额度 |
+| `mdbrain digest --date 2026-12-18` | 整理指定日期的记录，日期可替换 |
+| `mdbrain logs --stats` | 查看摘要、MCP 调用和模型返回的 Token 用量统计 |
+| `mdbrain reindex --full` | 根据 Markdown 文件重建本地搜索索引 |
 
 ### 初始化与重试
 
 * `mdbrain init` 会补齐已有 `.gitignore` 中的 `.mdbrain/` 规则。修改已有配置前会备份为 `*.bak.<时间戳>`。若 `config.json` 格式错误，修正原文件后再运行即可。
 * 如果 Git 已经跟踪 `.mdbrain/config.json`，忽略规则不会取消跟踪。向导会拒绝把 API Key 写进该文件，建议使用环境变量。
-* 模型请求失败或返回空内容时，当天摘要会显示“待重试”。下次扫描该日期时自动重试，成功后替换预览。超出定时扫描范围时可用 `mdbrain digest --date YYYY-MM-DD` 补跑。未配置模型或指定 `--no-llm` 时，离线摘要直接生效。
+* 模型请求失败或返回空内容时，当天摘要会显示“待重试”。下次扫描该日期时自动重试，成功后替换临时摘要。超出定时扫描范围时可用 `mdbrain digest --date YYYY-MM-DD` 补跑。未配置模型或指定 `--no-llm` 时，离线摘要直接生效。
 
-### 配置摘要模型（BYOK 或本地 Ollama）
+### 使用自己的 API Key 或本地 Ollama
 
-在 `~/mdbrain/.mdbrain/config.json` 中添加 `llm` 字段即可支持 **OpenAI 兼容接口 / Anthropic / Gemini / 本地 Ollama**：
+运行 `mdbrain init`，选择「Ollama / API」，再选择 OpenAI 兼容接口、Anthropic、Gemini 或本地 Ollama。如果已通过环境变量设置 API Key，只需在向导里填入变量名。提示粘贴密钥时直接按回车即可。
+
+如需手动配置，下面是 `~/mdbrain/.mdbrain/config.json` 中使用环境变量的示例。请保留其他设置。若已选择其他摘要方式，单独添加 `llm` 不会切换模式，需在向导中选择「已有模型」。
 
 ```json
 {
@@ -127,15 +103,13 @@ mdbrain schedule install --digest-only
 }
 ```
 
-* 也可在本地离线场景设为 `"provider": "ollama", "model": "qwen3:8b"`，或直接运行 `mdbrain digest --no-llm`。
-
 ---
 
 ## 自动更新与版本提醒
 
 > 从 v0.2.2 起支持。通过 npm 全局安装的旧版用户，请先运行一次 `npm install -g mdbrain-cli@latest`，再用 `mdbrain init` 选择更新偏好。已有知识库和摘要设置可保留。
 
-首次交互式运行 `mdbrain init` 时，npm 全局安装用户可以在摘要设置之后选择更新方式。**按回车启用自动更新**，只自动安装同一主版本的正式稳定版。跨主版本时仅提醒。已有设置会保留，未做选择的老用户及首次使用 `--yes` 的用户默认仅接收提醒。
+首次交互式运行 `mdbrain init` 时，npm 全局安装用户可以在摘要设置之后选择更新方式。**按回车启用自动更新**，只自动安装同一主版本的正式稳定版。跨主版本时仅提醒。已有设置会保留，未做选择的老用户及首次使用 `mdbrain init --yes` 的用户默认仅接收提醒。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -156,12 +130,27 @@ mdbrain schedule install --digest-only
 
 ---
 
-## 设计铁律
+## 核心架构与数据目录
 
-1. **一切皆标准 Markdown**：即使哪天卸载 `mdbrain`，你的全部知识、日记和技能依然是完好可读的纯文本文件。
-2. **只存摘要，不搬垃圾**：原始会话留原地，摘要带来源溯源标签（工具 / 项目 / 时间）。
-3. **Token 极度克制**：MCP 按需检索、本地脚本先脱水 80%+ 噪音、摘要任务支持轻量便宜模型或本地 Ollama。
-4. **人机边界清晰**：摘要与记忆整理可自动运行，但 **Skill 上线必须经过人工确认**。
+- **生成日报**　mdbrain 读取各工具的本地会话日志和相关 Git 提交，精简并脱敏后，按所选方式生成日报。
+- **查阅记忆**　助手通过 MCP 搜索日报和笔记，按需读取相关内容。搜索使用本地 SQLite FTS5，无需调用向量模型。
+- **共享规则和技能**　`mdbrain sync` 通过软链接将 `CORE.md` 和 `skills/` 中的技能接入本机客户端。
+
+默认目录是 `~/mdbrain/`。你可以直接用编辑器查看或修改 Markdown 文件，也可以自行用 Git 备份。原始会话日志留在各个工具的目录里。
+
+```text
+~/mdbrain/
+├── CORE.md         # 共享规则、个人偏好和近期笔记目录
+├── daily/          # 按日期保存的日报
+├── monthly/        # 月度归档目录
+├── projects/       # 项目决策与经验
+├── notes/          # 个人笔记
+├── skills/         # 通过 mdbrain sync 共享的技能
+├── skills-inbox/   # 待审核的候选技能
+└── .mdbrain/       # 本地配置、运行日志和可重建的搜索索引
+```
+
+每周自动整理记忆和技能审核仍在规划中。
 
 ---
 
