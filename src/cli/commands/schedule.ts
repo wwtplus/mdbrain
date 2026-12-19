@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { resolveVaultPath } from '../../core/config.js';
+import { loadVaultConfig, resolveVaultPath } from '../../core/config.js';
 import {
   getScheduleStatus,
   installSchedule,
@@ -9,18 +9,19 @@ import {
 export function registerScheduleCommand(program: Command): void {
   const scheduleCmd = program
     .command('schedule')
-    .description('Manage local scheduled jobs (macOS launchd / Linux cron) for digest & consolidate');
+    .description('Manage local scheduled jobs (macOS launchd / Linux cron)');
 
   scheduleCmd
     .command('install')
-    .description('Install daily digest & weekly consolidate scheduled jobs')
+    .description('Install scheduled daily digests')
     .option('-p, --path <dir>', 'Vault directory path')
     .option('--digest-hour <n>', 'Daily digest hour (0-23, default 22)', '22')
     .option('--digest-minute <n>', 'Daily digest minute (0-59, default 30)', '30')
     .option('--interval-hours <n>', 'Run digest every N hours (e.g. 3) instead of once daily')
     .option('--lookback-days <n>', 'Scan last N days on each scheduled run (default 2)', '2')
     .option('--idle-minutes <n>', 'Skip active sessions updated within N minutes (default 15)', '15')
-    .option('--digest-only', 'Only install the daily digest job (skip weekly consolidate)')
+    // Keep the flag for existing scripts. Weekly consolidation is not a CLI command yet.
+    .option('--digest-only', 'Only install the digest job (default)', true)
     .option('--dry-run', 'Preview schedule installation without writing files')
     .action(
       (opts: {
@@ -34,6 +35,9 @@ export function registerScheduleCommand(program: Command): void {
         dryRun?: boolean;
       }) => {
         const vaultPath = resolveVaultPath({ vaultPath: opts.path });
+        if (loadVaultConfig(vaultPath).digest?.mode === 'agent') {
+          throw new Error('Current Agent mode needs an interactive MCP client. Choose another mode before scheduling.');
+        }
         const intervalHours = opts.intervalHours ? Number(opts.intervalHours) : undefined;
         const result = installSchedule({
           vaultPath,

@@ -14,3 +14,4 @@ export * from './pipeline/redact.js';
 export * from './pipeline/dehydrate.js';
 export * from './pipeline/llm.js';
 export * from './pipeline/digest-runner.js';
+export * from './pipeline/cli-provider.js';

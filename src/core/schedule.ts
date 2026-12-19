@@ -117,18 +117,21 @@ export function buildCrontabBlock(params: {
   command: string;
   vaultPath: string;
   schedule: ScheduleConfig;
+  digestOnly?: boolean;
 }): string {
   const { command, vaultPath, schedule } = params;
   const escapedVault = JSON.stringify(vaultPath);
   const digestTiming = schedule.digestIntervalHours
     ? `0 */${Math.max(1, Math.min(24, Math.floor(schedule.digestIntervalHours)))} * * *`
     : `${schedule.digestMinute} ${schedule.digestHour} * * *`;
-  return [
+  const lines = [
     CRON_BEGIN,
     `${digestTiming} ${command} digest --path ${escapedVault} --trigger schedule --lookback-days ${schedule.digestLookbackDays} --idle-minutes ${schedule.digestIdleMinutes}`,
-    `${schedule.consolidateMinute} ${schedule.consolidateHour} * * ${schedule.consolidateWeekday} ${command} consolidate --path ${escapedVault}`,
-    CRON_END,
-  ].join('\n');
+  ];
+  if (!params.digestOnly) {
+    lines.push(`${schedule.consolidateMinute} ${schedule.consolidateHour} * * ${schedule.consolidateWeekday} ${command} consolidate --path ${escapedVault}`);
+  }
+  return [...lines, CRON_END].join('\n');
 }
 
 export function mergeCrontabContent(existing: string, block: string | null): string {
@@ -251,7 +254,7 @@ export function installSchedule(options: ScheduleInstallOptions): ScheduleAction
   }
 
   // Linux crontab
-  const block = buildCrontabBlock({ command, vaultPath, schedule });
+  const block = buildCrontabBlock({ command, vaultPath, schedule, digestOnly });
   let existing = '';
   try {
     existing = execFileSync('crontab', ['-l'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });

@@ -2,7 +2,7 @@
 
 > **One local Markdown brain for all your AI agents — shared memory, daily digests, and evolving skills.**
 >
-> 一份纯本地 Markdown，让你的所有 AI Agent（Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 等）共享记忆、记住昨天、学会新技能。
+> 一份本地 Markdown，让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享记忆。无需另配 API Key 即可开始。
 
 ---
 
@@ -73,7 +73,8 @@ mdbrain sync
 # 3. 一键体检：查看知识库、四端接入、LLM 配置与定时任务状态
 mdbrain status
 
-# 4. 扫描各端本地日志 → 脱水脱敏 → 生成/增量更新今日摘要（daily/YYYY-MM-DD.md）
+# 4. 预览后生成日报。当前 Agent 模式在对话里请求整理，跳过第二条命令
+mdbrain digest --dry-run
 mdbrain digest
 
 # 5. 查看运行日志、按模型统计的 Token 账单与 MCP 读写审计
@@ -82,19 +83,38 @@ mdbrain logs --stats
 # 6. 启动本地 stdio MCP Server（由 Claude Code / Codex / Antigravity / OpenCode 自动拉起）
 mdbrain mcp
 
-# 7. 一键安装/查看/卸载系统定时任务（macOS launchd / Linux cron）
-mdbrain schedule install --digest-only --interval-hours 3
-
-# 8. 扫描最近一周 daily/ → 整理长期记忆、消冲突、草拟候选 SKILL.md 到 skills-inbox/（Phase 3）
-mdbrain consolidate
-
-# 9. 审核待审箱中的候选技能，通过后自动移入 skills/ 并四端生效（Phase 3）
-mdbrain skill review
+# 7. 可选，每天生成摘要（当前 Agent 模式下手动触发）
+mdbrain schedule install --digest-only
 ```
+
+每周整理 `mdbrain consolidate` 和技能审核 `mdbrain skill review` 计划在 Phase 3 提供。
+
+### 没有 API Key，怎么选？
+
+在 `mdbrain init` 里选择摘要方式。再次运行可切换，`--yes` 保留原设置。
+
+| 使用场景 | 初始化选择 | 如何生成摘要 |
+| --- | --- | --- |
+| 已在 Codex CLI 用 ChatGPT 登录 | Codex CLI | `mdbrain digest` 或定时任务 |
+| 已在 Antigravity CLI 用 Google 账户登录 | Antigravity CLI（agy） | `mdbrain digest` 或定时任务 |
+| 正在使用 Claude Code 等 MCP 客户端 | 当前 Agent | 执行 `mdbrain sync`，重启客户端，告诉它“用 mdbrain 整理今天的工作并保存日报” |
+| 数据只留本机 | 离线摘要或本机 Ollama | `mdbrain digest` 或定时任务 |
+
+选择 CLI 后，向导会说明发送范围，征得同意后用固定短消息测试，成功才保存。请先在官方客户端完成登录。用量和费用由客户端实际使用的账号、套餐及计费设置决定。普通 `mdbrain status` 只做本地检查，`mdbrain status --test` 可重新发起一次 CLI 测试，可能消耗额度。
+
+**共享范围**　`mdbrain digest --dry-run` 可先在本地预览。云端 CLI 或当前 Agent 会收到跨工具的脱敏对话摘录、项目名、文件路径、命令和 Git 信息。脱敏无法识别所有隐私，客户端也可能保留会话。mdbrain 不复制登录令牌，失败时不会改用其他服务。参见 [Codex 登录](https://learn.chatgpt.com/docs/auth) 和 [Antigravity CLI 非交互使用](https://antigravity.google/docs/cli/headless/)。
+
+**当前 Agent 模式**　仅在此模式下向连接此库的 MCP 客户端开放 `prepare_digest` 和 `commit_digest`。请只连接可信客户端。由当前对话生成并提交摘要，无需额外启动模型。后台任务不会代替 Agent 工作或推进摘要进度。显式运行 `--no-llm` 仍会提交离线摘要。
+
+### 初始化与重试
+
+* `mdbrain init` 会补齐已有 `.gitignore` 中的 `.mdbrain/` 规则。修改已有配置前会备份为 `*.bak.<时间戳>`。若 `config.json` 格式错误，修正原文件后再运行即可。
+* 如果 Git 已经跟踪 `.mdbrain/config.json`，忽略规则不会取消跟踪。向导会拒绝把 API Key 写进该文件，建议使用环境变量。
+* 模型请求失败或返回空内容时，当天摘要会显示“待重试”。下次扫描该日期时自动重试，成功后替换预览。超出定时扫描范围时可用 `mdbrain digest --date YYYY-MM-DD` 补跑。未配置模型或指定 `--no-llm` 时，离线摘要直接生效。
 
 ### 配置摘要模型（BYOK 或本地 Ollama）
 
-在 `~/mdbrain/.mdbrain/config.json`（已默认 `.gitignore`，不会入 Git）中添加 `llm` 字段即可支持 **OpenAI 兼容接口 / Anthropic / Gemini / 本地 Ollama**：
+在 `~/mdbrain/.mdbrain/config.json` 中添加 `llm` 字段即可支持 **OpenAI 兼容接口 / Anthropic / Gemini / 本地 Ollama**：
 
 ```json
 {

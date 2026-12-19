@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { collectAllSessions } from '../adapters/registry.js';
@@ -8,8 +9,10 @@ import { appendLogEvent, type EventTrigger, type TokenUsage } from '../core/logg
 import { updateCoreMemoryMap } from '../core/memory-map.js';
 import { formatDateYmd, writeMemoryFile } from '../core/vault.js';
 import { DIGEST_SYSTEM_PROMPT } from '../templates/digest-prompt.js';
-import { dehydrateSessions, type DehydrateBatchResult } from './dehydrate.js';
+import { dehydrateSessions, type DehydrateBatchResult, type DehydratedSession } from './dehydrate.js';
 import { generateWithLlm, type LlmConfig } from './llm.js';
+import { DIGEST_MARKER, runCli } from './cli-provider.js';
+import { redactSensitiveText } from './redact.js';
 
 export interface DigestState {
   version: number;
@@ -86,6 +89,56 @@ export function saveDigestState(vaultPath: string, state: DigestState): string {
   return statePath;
 }
 
+function sessionSummary(s: DehydratedSession): string {
+  const firstUserLine = s.transcript
+    .split('\n')
+    .find((l) => l.startsWith('User: '))
+    ?.replace(/^User:\s*/, '')
+    .slice(0, 120);
+  const firstAssistantLine = s.transcript
+    .split('\n')
+    .find((l) => l.startsWith('Assistant: '))
+    ?.replace(/^Assistant:\s*/, '')
+    .slice(0, 120);
+
+  return firstUserLine || firstAssistantLine || 'Session activity recorded';
+}
+
+function fingerprint(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 24);
+}
+
+// Temporary entries are independently replaceable if some sessions are still active
+// during a later scan. Keep manual edits by verifying the generated line first.
+function buildRetryPreview(batch: DehydrateBatchResult): string {
+  return batch.sessions
+    .map((s) => {
+      const tag = `[${s.sourceLabel} | ${s.project} | ${s.timeLabel}]`;
+      const line = `- **待重试** ${sessionSummary(s)} ${tag}`.replace(/[\r\n\u2028\u2029]/g, ' ');
+      return `${line} <!-- mdbrain:retry:${fingerprint(s.id)}:${fingerprint(line)} -->`;
+    })
+    .join('\n');
+}
+
+function replaceRetryPreview(raw: string, batch: DehydrateBatchResult, markdown: string): string | null {
+  if (!raw.includes('<!-- mdbrain:retry:')) return null;
+  const ids = new Set(batch.sessions.map((s) => fingerprint(s.id)));
+  let replaced = false;
+  const result = raw.replace(
+    /^(.*) <!-- mdbrain:retry:([a-f0-9]{24}):([a-f0-9]{24}) -->(?:\r?\n|$)/gm,
+    (original, line, id, checksum) => {
+      if (!ids.has(id)) return original;
+      const edited = fingerprint(line) !== checksum
+        ? line.replace(/^- \*\*待重试\*\* /, '- ') + '\n'
+        : '';
+      if (replaced) return edited;
+      replaced = true;
+      return `${edited}${markdown.trimEnd()}\n`;
+    },
+  );
+  return replaced ? result : null;
+}
+
 /**
  * Deterministic 0-token local fallback summary when no LLM is configured
  * or when the user explicitly passes `--no-llm`.
@@ -99,18 +152,7 @@ export function buildLocalFallbackDigest(
 
   for (const s of batch.sessions) {
     const tag = `[${s.sourceLabel} | ${s.project} | ${s.timeLabel}]`;
-    const firstUserLine = s.transcript
-      .split('\n')
-      .find((l) => l.startsWith('User: '))
-      ?.replace(/^User:\s*/, '')
-      .slice(0, 120);
-    const firstAssistantLine = s.transcript
-      .split('\n')
-      .find((l) => l.startsWith('Assistant: '))
-      ?.replace(/^Assistant:\s*/, '')
-      .slice(0, 120);
-
-    const summary = firstUserLine || firstAssistantLine || 'Session activity recorded';
+    const summary = sessionSummary(s);
     completed.push(`- ${summary} ${tag}`);
     if (s.filesTouched.length > 0) {
       filesSummary.push(`- 涉及文件（${s.project}）：\`${s.filesTouched.slice(0, 6).join('`, `')}\` ${tag}`);
@@ -147,18 +189,24 @@ export function resolveDateRange(endDateYmd: string, lookbackDays = 1): string[]
   return dates;
 }
 
-export async function runDigest(options: RunDigestOptions): Promise<RunDigestResult> {
+function scanDigest(options: RunDigestOptions, agentBatch = false) {
   const startedAt = Date.now();
   const nowMs = options.nowMs ?? startedAt;
   const vaultPath = path.resolve(options.vaultPath);
   const date = options.date ?? formatDateYmd(new Date(nowMs));
+  if (resolveDateRange(date)[0] !== date) throw new Error('Invalid digest date');
   const dailyPath = `daily/${date}.md`;
-  const dryRun = options.dryRun ?? false;
   const force = options.force ?? false;
   const trigger: EventTrigger = options.trigger ?? 'manual';
   const idleMinutes = Math.max(0, options.idleMinutes ?? 0);
   const idleCutoffMs = idleMinutes > 0 ? nowMs - idleMinutes * 60 * 1000 : null;
   const config = loadVaultConfig(vaultPath);
+
+  const mode = config.digest?.mode;
+  if (agentBatch && mode !== 'agent') throw new Error('Agent mode is disabled.');
+  if (mode === 'agent' && !options.noLlm && !options.dryRun && !agentBatch) {
+    throw new Error('Agent mode: ask your MCP client to prepare and commit a digest, or use --no-llm.');
+  }
 
   const gitRepos = Array.from(
     new Set([...(config.digest?.gitRepos ?? []), ...(options.gitRepos ?? [])]),
@@ -171,6 +219,9 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
     gitRepos,
   });
 
+  collected.sessions = collected.sessions.filter((s) =>
+    !s.turns.some((turn) => turn.role === 'user' && turn.text.trimStart().startsWith(DIGEST_MARKER)),
+  );
   const state = loadDigestState(vaultPath);
   const prevMarks = state.watermarks[date] ?? {};
 
@@ -191,130 +242,140 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
     return true;
   });
 
-  if (pendingSessions.length === 0) {
-    const durationMs = Date.now() - startedAt;
-    if (!dryRun) {
-      appendLogEvent(vaultPath, {
-        type: 'digest',
-        status: collected.warnings.length > 0 ? 'warn' : 'skipped',
-        trigger,
-        durationMs,
-        details: {
-          date,
-          sources: collected.sourcesChecked,
-          sessionsFound: collected.sessions.length,
-          sessionsProcessed: 0,
-          ...(skippedActiveSessions > 0 ? { skippedActiveSessions } : {}),
-        },
-        warnings: collected.warnings,
-      });
-    }
-    return {
-      date,
-      dailyPath,
-      dryRun,
-      skipped: true,
-      usedLlm: false,
-      durationMs,
-      sourcesChecked: collected.sourcesChecked,
-      totalSessionsFound: collected.sessions.length,
-      newOrUpdatedSessions: 0,
-      skippedActiveSessions,
-      rawChars: 0,
-      dehydratedChars: 0,
-      compressionRatio: 0,
-      redactionCount: 0,
-      warnings: collected.warnings,
-      previewText: '',
-      digestMarkdown: '',
-    };
+  const batch = dehydrateSessions(pendingSessions, agentBatch ? { maxBatchChars: 24000 } : undefined);
+  const selected = pendingSessions.slice(0, batch.sessions.length);
+  const hasMore = selected.length < pendingSessions.length;
+  const marks = Object.fromEntries(selected.map((s) => [s.id, s.watermark]));
+  const result: RunDigestResult = {
+    date, dailyPath, dryRun: Boolean(options.dryRun), skipped: !pendingSessions.length,
+    usedLlm: false, durationMs: Date.now() - startedAt,
+    sourcesChecked: collected.sourcesChecked, totalSessionsFound: collected.sessions.length,
+    newOrUpdatedSessions: selected.length, skippedActiveSessions,
+    rawChars: batch.rawChars, dehydratedChars: batch.dehydratedChars,
+    compressionRatio: batch.compressionRatio, redactionCount: batch.redactionCount,
+    warnings: collected.warnings, previewText: batch.combinedText, digestMarkdown: '',
+  };
+  return { vaultPath, startedAt, trigger, force, prevMarks, batch, marks, result, hasMore, mode };
+}
+
+type DigestScan = ReturnType<typeof scanDigest>;
+
+export function prepareAgentDigest(vaultPath: string, date?: string, homeDir?: string) {
+  const scan = scanDigest({ vaultPath, date, homeDir, trigger: 'mcp' }, true);
+  const { result } = scan;
+  if (result.skipped) return null;
+  return {
+    date: result.date,
+    instructions: DIGEST_SYSTEM_PROMPT,
+    records: result.previewText,
+    hasMore: scan.hasMore,
+    commit(markdown: string) {
+      if (loadVaultConfig(vaultPath).digest?.mode !== 'agent') throw new Error('Agent mode is disabled.');
+      result.digestMarkdown = cleanSummary(markdown);
+      result.usedLlm = true;
+      result.llmProvider = 'agent/current';
+      return persistDigest(scan, false).dailyPath;
+    },
+  };
+}
+
+function cleanSummary(markdown: string): string {
+  const text = markdown.trim();
+  if (!text || text.startsWith('---') || text.includes('<!-- mdbrain:') || text.includes(DIGEST_MARKER)) {
+    throw new Error('Expected a Markdown summary without frontmatter or control markers.');
+  }
+  return redactSensitiveText(text).text;
+}
+
+export async function runDigest(options: RunDigestOptions): Promise<RunDigestResult> {
+  const scan = scanDigest(options);
+  const { result, vaultPath, trigger, batch } = scan;
+  if (result.dryRun) return result;
+  if (result.skipped) {
+    appendLogEvent(vaultPath, {
+      type: 'digest', trigger, status: result.warnings.length ? 'warn' : 'skipped',
+      durationMs: result.durationMs, warnings: result.warnings,
+      details: {
+        date: result.date, sources: result.sourcesChecked, sessionsFound: result.totalSessionsFound,
+        sessionsProcessed: 0, skippedActiveSessions: result.skippedActiveSessions,
+      },
+    });
+    return result;
   }
 
-  const batch = dehydrateSessions(pendingSessions);
-  const warnings = [...collected.warnings];
-
-  if (dryRun) {
-    return {
-      date,
-      dailyPath,
-      dryRun: true,
-      skipped: false,
-      usedLlm: false,
-      durationMs: Date.now() - startedAt,
-      sourcesChecked: collected.sourcesChecked,
-      totalSessionsFound: collected.sessions.length,
-      newOrUpdatedSessions: pendingSessions.length,
-      skippedActiveSessions,
-      rawChars: batch.rawChars,
-      dehydratedChars: batch.dehydratedChars,
-      compressionRatio: batch.compressionRatio,
-      redactionCount: batch.redactionCount,
-      warnings,
-      previewText: batch.combinedText,
-      digestMarkdown: '',
-    };
-  }
-
-  const llmConfig = options.llmOverride ?? config.llm;
-  let digestMarkdown = '';
-  let usedLlm = false;
-  let llmProvider: string | undefined;
-  let llmProviderName: string | undefined;
-  let llmModelName: string | undefined;
-  let usage: TokenUsage | undefined;
-
-  if (!options.noLlm && llmConfig) {
+  const config = loadVaultConfig(vaultPath);
+  if (config.digest?.mode !== scan.mode) throw new Error('Digest mode changed. Run again.');
+  const mode = options.llmOverride ? undefined : scan.mode;
+  const llm = options.llmOverride ?? config.llm;
+  const cli = mode === 'codex' || mode === 'agy' ? mode : undefined;
+  const useModel = !options.noLlm && Boolean(cli || (!mode && llm));
+  if (useModel) {
+    const userPrompt = `日期：${result.date}\n\n以下是当天脱水并脱敏后的跨工具会话记录，请生成今日结构化摘要：\n\n${batch.combinedText}`;
     try {
-      const userPrompt = `日期：${date}\n\n以下是当天脱水并脱敏后的跨工具会话记录，请生成今日结构化摘要：\n\n${batch.combinedText}`;
-      const llmRes = await generateWithLlm(
-        llmConfig,
-        {
-          systemPrompt: DIGEST_SYSTEM_PROMPT,
-          userPrompt,
-        },
-        { fetchImpl: options.fetchImpl, env: options.env },
-      );
-      if (llmRes.text) {
-        digestMarkdown = llmRes.text;
-        usedLlm = true;
-        llmProvider = `${llmRes.provider}/${llmRes.model}`;
-        llmProviderName = llmRes.provider;
-        llmModelName = llmRes.model;
-        usage = llmRes.usage;
+      if (cli) {
+        const response = await runCli(cli, DIGEST_SYSTEM_PROMPT + '\n\n' + userPrompt, options.env);
+        result.digestMarkdown = cleanSummary(response.text);
+        result.llmProvider = cli + '/default';
+        result.usage = response.usage;
+      } else if (llm) {
+        const response = await generateWithLlm(llm, {
+          systemPrompt: DIGEST_SYSTEM_PROMPT, userPrompt,
+        }, { fetchImpl: options.fetchImpl, env: options.env });
+        if (!response.text.trim()) throw new Error('Empty LLM response');
+        result.digestMarkdown = cleanSummary(response.text);
+        result.llmProvider = response.provider + '/' + response.model;
+        result.usage = response.usage;
       }
+      result.usedLlm = true;
     } catch (err) {
-      warnings.push(
-        `LLM digest failed (${err instanceof Error ? err.message : String(err)}); falling back to local offline summary.`,
+      result.warnings.push(
+        `LLM digest failed (${err instanceof Error ? err.message : String(err)}). Saving a local preview. Will retry on the next scan of this date.`,
       );
     }
   }
 
-  if (!digestMarkdown) {
-    digestMarkdown = buildLocalFallbackDigest(date, batch);
+  const retryPending = Boolean(useModel && !result.usedLlm);
+  if (!result.usedLlm) {
+    result.digestMarkdown = retryPending ? buildRetryPreview(batch) : buildLocalFallbackDigest(result.date, batch);
   }
+  return persistDigest(scan, retryPending);
+}
 
+function persistDigest(scan: DigestScan, retryPending: boolean): RunDigestResult {
+  const { startedAt, vaultPath, trigger, result, prevMarks, marks, force, batch } = scan;
+  const { date, dailyPath, digestMarkdown, warnings, usedLlm, usage, llmProvider } = result;
+  const state = loadDigestState(vaultPath);
+  if (JSON.stringify(state.watermarks[date] ?? {}) !== JSON.stringify(prevMarks)) {
+    throw new Error('Digest progress changed. Prepare the batch again.');
+  }
   const absDailyPath = path.join(vaultPath, dailyPath);
-  const alreadyExists = fs.existsSync(absDailyPath);
-  const writeMode: 'overwrite' | 'append' = alreadyExists && !force ? 'append' : 'overwrite';
-  const finalContent =
-    writeMode === 'append'
+  const existing = !force && fs.existsSync(absDailyPath) ? fs.readFileSync(absDailyPath, 'utf8') : null;
+  const replacement = existing && replaceRetryPreview(existing, batch, digestMarkdown);
+  const writeMode = replacement ? 'replace-preview' : existing === null ? 'overwrite' : 'append';
+  if (replacement) {
+    if (replacement !== existing) fs.writeFileSync(absDailyPath, replacement, 'utf8');
+  } else {
+    const incremental = writeMode === 'append' && !retryPending;
+    const content = incremental
       ? `---\n\n### 增量更新 (${new Date().toTimeString().slice(0, 5)})\n\n${digestMarkdown}`
       : digestMarkdown;
-
-  writeMemoryFile(vaultPath, dailyPath, finalContent, {
-    mode: writeMode,
-    title: `${date} Daily Digest`,
-    type: 'daily',
-    tags: ['daily', 'digest'],
-  });
-
-  // Update watermarks for all processed sessions
-  const nextDateMarks: Record<string, string> = force ? {} : { ...prevMarks };
-  for (const s of pendingSessions) {
-    nextDateMarks[s.id] = s.watermark;
+    writeMemoryFile(vaultPath, dailyPath, content, {
+      mode: existing === null ? 'overwrite' : 'append',
+      title: `${date} Daily Digest`,
+      type: 'daily',
+      tags: ['daily', 'digest'],
+    });
   }
-  state.watermarks[date] = nextDateMarks;
-  saveDigestState(vaultPath, state);
+
+  // Unconfigured and explicit offline runs are final. Transient failures are not.
+  if (!retryPending || force) {
+    const nextDateMarks = force ? {} : { ...prevMarks };
+    if (!retryPending) {
+      Object.assign(nextDateMarks, marks);
+    }
+    state.watermarks[date] = nextDateMarks;
+    saveDigestState(vaultPath, state);
+  }
 
   // Refresh Hot Memory Map in CORE.md and incrementally sync SQLite FTS5 index
   updateCoreMemoryMap(vaultPath);
@@ -333,16 +394,17 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
     durationMs,
     details: {
       date,
-      sources: collected.sourcesChecked,
-      sessionsFound: collected.sessions.length,
-      sessionsProcessed: pendingSessions.length,
+      sources: result.sourcesChecked,
+      sessionsFound: result.totalSessionsFound,
+      sessionsProcessed: result.newOrUpdatedSessions,
       rawChars: batch.rawChars,
       dehydratedChars: batch.dehydratedChars,
       compressionRatio: batch.compressionRatio,
       redactionCount: batch.redactionCount,
-      mode: usedLlm ? 'llm' : 'offline-fallback',
-      ...(llmProviderName ? { provider: llmProviderName } : {}),
-      ...(llmModelName ? { model: llmModelName } : {}),
+      mode: usedLlm ? 'llm' : retryPending ? 'retry-pending' : 'offline-fallback',
+      ...(llmProvider ? {
+        provider: llmProvider.split('/')[0], model: llmProvider.slice(llmProvider.indexOf('/') + 1),
+      } : {}),
       writeMode,
       outputPath: dailyPath,
     },
@@ -350,25 +412,5 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
     warnings,
   });
 
-  return {
-    date,
-    dailyPath,
-    dryRun: false,
-    skipped: false,
-    usedLlm,
-    llmProvider,
-    usage,
-    durationMs,
-    sourcesChecked: collected.sourcesChecked,
-    totalSessionsFound: collected.sessions.length,
-    newOrUpdatedSessions: pendingSessions.length,
-    skippedActiveSessions,
-    rawChars: batch.rawChars,
-    dehydratedChars: batch.dehydratedChars,
-    compressionRatio: batch.compressionRatio,
-    redactionCount: batch.redactionCount,
-    warnings,
-    previewText: batch.combinedText,
-    digestMarkdown,
-  };
+  return { ...result, durationMs };
 }

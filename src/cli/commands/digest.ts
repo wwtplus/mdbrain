@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { resolveVaultPath } from '../../core/config.js';
+import { loadVaultConfig, resolveVaultPath } from '../../core/config.js';
 import { formatDateYmd } from '../../core/vault.js';
 import { resolveDateRange, runDigest } from '../../pipeline/digest-runner.js';
 
@@ -29,6 +29,11 @@ export function registerDigestCommand(program: Command): void {
         repo?: string[];
       }) => {
         const vaultPath = resolveVaultPath({ vaultPath: opts.path });
+        if (opts.trigger === 'schedule' && !opts.dryRun && opts.llm !== false &&
+            loadVaultConfig(vaultPath).digest?.mode === 'agent') {
+          console.log('Scheduled digest paused in current Agent mode.');
+          return;
+        }
         const endDate = opts.date ?? formatDateYmd(new Date());
         const lookbackDays = Math.max(1, Number(opts.lookbackDays ?? 1) || 1);
         const idleMinutes = Math.max(0, Number(opts.idleMinutes ?? 0) || 0);

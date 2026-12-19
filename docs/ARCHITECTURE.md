@@ -72,6 +72,7 @@ mdbrain/
     │   ├── dehydrate.ts          # 本地脱水器（过滤工具大块输出、代码原文、长日志）
     │   ├── redact.ts             # 本地脱敏器（API Key、Token、私钥、邮箱/密码过滤）
     │   ├── llm.ts                # 统一轻量 LLM 调用器（支持 OpenAI/Anthropic/Gemini/Ollama）
+    │   ├── cli-provider.ts       # 探测官方 CLI、固定消息测试、受限子进程与响应解析
     │   ├── digest-runner.ts      # 每日摘要编排（幂等增量更新 daily/YYYY-MM-DD.md）
     │   └── consolidate-runner.ts # 周度整理编排（记忆晋升、冲突消解、技能草拟）
     └── templates/
@@ -82,6 +83,10 @@ mdbrain/
 ---
 
 ## 3. 核心模块设计细节
+
+### 初始化与配置保护
+
+`vault.ts` 在创建配置前检查 `.gitignore`，缺少有效规则时备份原文件并在末尾追加 `.mdbrain/`。再次初始化只读取已有配置。`config.ts` 仅在文件不存在时使用默认配置，损坏的 JSON 或非对象根节点会触发不含原文的错误。配置写入时跳过内容相同的文件，在修改 `config.json` 或 `~/.mdbrainrc` 前创建 `*.bak.<时间戳>`，写入权限为 `0600`。保存本地 API Key 前通过 `git ls-files` 检查配置是否已被跟踪。
 
 ### 3.1 Markdown 规范与元数据（Single Source of Truth）
 所有由 `mdbrain` 写入的笔记均采用标准 Markdown + 轻量 YAML frontmatter：
@@ -138,7 +143,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
 
 ### 3.3 MCP 工具契约（极简、低 Token）
 
-为避免 Tool Schema 占用过多上下文，v0.1 仅暴露 **4 个高内聚工具**：
+默认暴露四个记忆工具，选择当前 Agent 模式并重启 MCP 后增加两个摘要工具。
 
 | 工具名 | 参数 | 返回值 | 典型场景 |
 | :--- | :--- | :--- | :--- |
@@ -146,6 +151,10 @@ CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
 | `read_memory` | `path` | 完整 Markdown 内容 | 定位后精读某篇具体笔记 |
 | `write_memory` | `path`, `content`, `mode?` (`overwrite` \| `append`) | 写入结果与规范化路径 | 沉淀新决策、手动同步当前进度 |
 | `list_recent` | `days?` (默认 7), `type?` | 最近日记或最近更新笔记清单 | 回答“我昨天/这周做了什么” |
+| `prepare_digest` | `date?` | 单次批次 ID、脱敏材料与摘要要求，或无新增提示 | 用户主动要求生成日报 |
+| `commit_digest` | `batchId`, `markdown` | 已写入的日报路径 | 当前 Agent 提交同一批材料的摘要 |
+
+每个 MCP 服务实例只保留最新批次，15 分钟有效。按完整会话分批，每批目标上限为 24,000 字符，单条超长会话独占一批。`hasMore=true` 时提交后再次准备。日期和会话进度由服务端绑定。准备不写日报或推进进度。提交时检查模式和已处理进度，复用日报增量写入、重试预览替换、热点与索引刷新。进程重启后需重新准备。审计只记工具名及执行结果，不保存材料或摘要正文。
 
 ---
 
@@ -171,6 +180,18 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
 ```
 
 ---
+
+#### 摘要来源与执行边界
+
+* `config.json` 的 `digest.mode` 可选 `codex`、`agy`、`agent`、`offline`。缺省时沿用已有 `llm`，未配置则离线。`--dry-run` 仅预览，`--no-llm` 优先于上述模式。
+* CLI 只允许固定程序，在独立临时目录内通过标准输入接收脱敏材料。Codex 使用临时只读会话，Antigravity 使用流式 JSON 和会话级工具限制。限制执行时间及输出大小，不将命令标准错误、登录数据或摘要写入运行日志。用专用提示前缀排除自身生成的会话。
+* [Codex 非交互模式](https://learn.chatgpt.com/docs/non-interactive-mode) 和 [Antigravity 标准输入协议](https://antigravity.google/docs/cli/headless/) 由各自官方 CLI 处理登录和模型选择。`status --test` 只发送固定探测文本。模型与额度由客户端决定，缺失的用量不推算。
+
+#### 摘要重试与调度
+
+* `.mdbrain/state.json` 沿用 `watermarks[日期][会话 ID]`。模型成功、未配置模型或显式 `--no-llm` 时提交进度。请求失败或空响应时保留上次成功进度，强制重建失败则清空该日进度。
+* 失败时在日报写入每个会话的简短预览，用 HTML 注释 `mdbrain:retry:<会话 ID 指纹>:<预览行指纹>` 定位。后续扫描只替换当次处理的会话，保留手工修改及仍在活跃的会话。日志使用 `details.mode=retry-pending`，替换预览时记录 `writeMode=replace-preview`。
+* CLI 默认将 `digestOnly=true` 传给 `installSchedule`。macOS 仅写入摘要 plist，Linux 仅在 mdbrain 管理的 cron 区块内生成摘要命令。重试依赖下一次扫描覆盖相应日期，定时任务默认回看两天。
 
 ### 3.5 多 Agent 配置与软链接同步策略（`sync`）
 

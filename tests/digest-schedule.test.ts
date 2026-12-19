@@ -13,7 +13,7 @@ import {
 } from '../src/core/schedule.js';
 import { initVault, readMemoryFile } from '../src/core/vault.js';
 import { codexAdapter } from '../src/adapters/codex.js';
-import { resolveDateRange, runDigest } from '../src/pipeline/digest-runner.js';
+import { loadDigestState, resolveDateRange, runDigest } from '../src/pipeline/digest-runner.js';
 
 const tempDirs: string[] = [];
 
@@ -30,6 +30,88 @@ afterEach(() => {
 });
 
 describe('digest runner & scheduler', () => {
+  it('retries failed or empty LLM responses and replaces only matching temporary entries', async () => {
+    const vaultPath = makeTempDir();
+    initVault(vaultPath, { initGit: false, updateGlobalRc: false });
+    const date = '2026-12-19';
+    const daily = path.join(vaultPath, 'daily', date + '.md');
+    const sessions: UnifiedSession[] = ['a', 'b'].map((id) => ({
+      id, source: 'codex', sourceLabel: 'Codex', project: 'demo',
+      startedAt: date + 'T10:00:00Z', updatedAt: date + 'T10:00:00Z', watermark: '1',
+      turns: [{ role: 'user', text: 'preview-' + id }],
+    }));
+    const adapter: LogAdapter = {
+      id: 'codex', displayName: 'Codex', detect: () => true, collect: () => sessions,
+    };
+    const opts = {
+      vaultPath, date, adapters: [adapter],
+      llmOverride: { provider: 'ollama' as const, model: 'demo' },
+    };
+    const respond = (content: string) => async () => Response.json({ message: { content } });
+    const fail = async () => new Response('unavailable', { status: 503 });
+    const body = () => fs.readFileSync(daily, 'utf8');
+    const first = await runDigest({ ...opts, fetchImpl: fail });
+    expect(first.warnings.join()).toContain('retry');
+    expect(loadDigestState(vaultPath).watermarks[date]).toBeUndefined();
+    expect(body()).toContain('preview-a');
+    fs.appendFileSync(daily, '\n手工备注\n');
+    const preview = body();
+    const empty = await runDigest({ ...opts, fetchImpl: respond('') });
+    expect(empty.warnings.join()).toContain('Empty LLM response');
+    expect(body()).toBe(preview);
+
+    sessions[1].updatedAt = date + 'T11:00:00Z';
+    sessions[1].watermark = '2';
+    await runDigest({
+      ...opts, idleMinutes: 10, nowMs: Date.parse(date + 'T11:02:00Z'), fetchImpl: respond('正式摘要 A'),
+    });
+    expect(body()).toContain('正式摘要 A');
+    expect(body()).not.toContain('preview-a');
+    expect(body()).toContain('preview-b');
+    expect(loadDigestState(vaultPath).watermarks[date]).toEqual({ a: '1' });
+    await runDigest({ ...opts, fetchImpl: respond('正式摘要 B') });
+    expect(body()).toContain('手工备注');
+    expect(body()).toContain('正式摘要 A');
+    expect(body()).toContain('正式摘要 B');
+    expect(body()).not.toContain('mdbrain:retry');
+    expect(loadDigestState(vaultPath).watermarks[date]).toEqual({ a: '1', b: '2' });
+    expect((await runDigest({ ...opts, fetchImpl: fail })).skipped).toBe(true);
+
+    sessions[0].watermark = '3';
+    await runDigest({ ...opts, fetchImpl: fail });
+    expect(loadDigestState(vaultPath).watermarks[date]).toEqual({ a: '1', b: '2' });
+    fs.writeFileSync(daily, body().replace('preview-a', '用户在预览中补充的记录'));
+    await runDigest({ ...opts, noLlm: true });
+    expect(body()).not.toContain('mdbrain:retry');
+    expect(body()).toContain('用户在预览中补充的记录');
+    expect(body()).not.toContain('待重试');
+    expect(body()).toContain('正式摘要 B');
+    expect((await runDigest({ ...opts, fetchImpl: fail })).skipped).toBe(true);
+
+    await runDigest({ ...opts, force: true, fetchImpl: fail });
+    expect((await runDigest({ ...opts, fetchImpl: respond('完整摘要') })).usedLlm).toBe(true);
+    expect(body()).toContain('完整摘要');
+    expect(body()).not.toContain('待重试');
+  });
+
+  it('omits consolidate from Linux digest-only installs and replaces an older managed block', () => {
+    const opts = {
+      platform: 'linux' as const, command: '/usr/bin/mdbrain', vaultPath: makeTempDir(),
+      dryRun: true, schedule: { digestIntervalHours: 3 },
+    };
+    const preview = (digestOnly: boolean) =>
+      installSchedule({ ...opts, digestOnly }).actions.join('\n').split('with:\n')[1];
+    const both = preview(false);
+    expect(both).toContain(' consolidate ');
+    const digest = preview(true);
+    expect(digest).toContain('0 */3 * * * /usr/bin/mdbrain digest');
+    expect(digest).not.toContain('consolidate');
+    const merged = mergeCrontabContent('0 9 * * * echo hello\n' + both, digest);
+    expect(merged).toContain('echo hello');
+    expect(merged).not.toContain('consolidate');
+    expect(mergeCrontabContent(merged, digest)).toBe(merged);
+  });
+
   it('supports dry-run, idempotent watermark skipping, incremental update, and FTS5 indexing', async () => {
     const vault = makeTempDir('mdbrain-digest-');
     initVault(vault, { initGit: false, updateGlobalRc: false });

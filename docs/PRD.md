@@ -53,8 +53,10 @@
   * `skills/`：正式生效的共享技能目录；
   * `skills-inbox/`：待人工审核的候选技能目录；
   * `.mdbrain/`：配置文件 `config.json` 与可重建的本地 SQLite FTS5 索引（默认加入 `.gitignore`）。
-* 自动初始化 Git 仓库并生成 `.gitignore`。
+* 自动初始化 Git 仓库。已有 `.gitignore` 时保留用户规则并按需补齐 `.mdbrain/`，重复执行不重复写入。Git 已跟踪配置文件时，禁止向导保存明文密钥。
+* 重新初始化保留已有 `config.json`。JSON 无效时提示路径并停止，避免在错误信息中展示文件内容。修改已有配置前生成 `*.bak.<时间戳>` 备份。
 * 在交互式终端中可选引导配置每日摘要大模型（OpenAI 兼容 / Anthropic / Gemini / 本地 Ollama，自动以 `600` 权限写入 `.mdbrain/config.json`；传 `--yes` 可跳过进入非交互模式）。
+* 无密钥向导探测 Codex CLI、Antigravity CLI 的可执行性，提供当前 Agent、离线和已有模型选项。区分找到程序、能启动、登录状态与真实推理结果。用户同意数据范围和测试后才向 CLI 发送固定短消息，失败保留原配置。普通体检不生成内容，`status --test` 显式验证所选 CLI。
 
 ### F2. 多 Agent 规则与技能软链接同步（`mdbrain sync`）
 * 自动探测本机已安装的 **Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness（`dsh`）** 配置路径：
@@ -69,6 +71,7 @@
   * `read_memory`：按路径读取指定 Markdown 笔记；
   * `write_memory`：按规范结构创建或更新笔记（自动维护 YAML frontmatter 并增量刷新索引）；
   * `list_recent`：快速获取最近 N 天的 `daily/` 摘要或近期更新的记忆列表。
+* 仅在当前 Agent 模式开放两步摘要。用户请求整理后，`prepare_digest` 按完整会话分批返回脱敏材料，`commit_digest` 只提交该批次并刷新索引。拒绝重复、过期和进度冲突的提交。普通查询不采集会话。
 * 跨项目沙箱无阻：无论 Agent 在哪个代码仓库运行，均可无权限拦截地读写 `~/mdbrain/`。
 * 在 `CORE.md` 中默认约定**按需检索**（不要求每轮必查），控制上下文 Token 消耗。
 
@@ -85,7 +88,9 @@
 * **轻量模型摘要生成**：
   * 仅输出高密度结构化摘要写入 `daily/YYYY-MM-DD.md`（分区：完成事项、关键决策、踩坑与解法、未完待办）；
   * 每条摘要附带溯源标签（如 `[Claude Code | project-a | 14:30]`），便于极少数情况下回查原日志；
-  * 支持同一天内多次增量运行（幂等更新，不重复堆砌）。
+  * 支持同一天内多次增量运行（幂等更新，不重复堆砌）；
+  * 模型异常或空响应时保留待重试预览，下次扫描该日期时重试。成功后替换预览并保留手工备注。主动离线和未配置模型的摘要正常标记完成。
+  * 复用用户本机已登录的官方 CLI，禁止代管订阅凭据、自动切换服务或将摘要自身当成新工作。仅有新增内容才发起请求。当前 Agent 模式不自动运行推理。
 
 ### F5. 每周记忆整理（`mdbrain consolidate`）
 * 扫描过去 7 天（可配置）的 `daily/` 摘要与现有 `projects/`、`CORE.md`：
@@ -101,7 +106,7 @@
 ### F7. 定时任务一键管理（`mdbrain schedule`）
 * 支持 macOS `launchd` 与 Linux `cron`：
   * 默认配置每日晚间自动执行 `mdbrain digest`（可选白天每 2～3 小时增量执行）；
-  * 默认配置每周日晚自动执行 `mdbrain consolidate`。
+  * 当前 CLI 默认只安装摘要任务。两端均支持 `--digest-only`，周度整理任务留待 Phase 3。
 * 提供 `schedule install` / `status` / `uninstall` 一键管理。
 
 ### F8. 本地运行日志、Token 账单与 MCP 审计（`mdbrain logs`）
@@ -140,6 +145,8 @@
 * [x] 实现本地脱水器 + 敏感信息脱敏器
 * [x] 统一 LLM Provider 封装（OpenAI / Anthropic / Gemini / Ollama 兼容接口）
 * [x] `mdbrain digest`（支持全量与当日增量更新）+ `mdbrain schedule` 定时任务
+* [x] 初始化配置保护、Linux 摘要任务独立安装、模型失败后按日期重试
+* [x] 复用 Codex、Antigravity CLI 以及当前 Agent 的无密钥摘要流程
 * [x] 本地结构化日志、Token 账单与 MCP 审计（`events-YYYY-MM.jsonl` + `mdbrain logs`）
 
 ### Phase 3（v0.3）：自我进化闭环（记忆整理 + 技能提炼）

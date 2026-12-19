@@ -2,6 +2,7 @@ import { formatTimeHm, type UnifiedSession } from '../adapters/types.js';
 import { redactSensitiveText } from './redact.js';
 
 export interface DehydrateOptions {
+  maxBatchChars?: number;
   maxTurnChars?: number;
   maxCodeBlockChars?: number;
   maxCodeBlockLines?: number;
@@ -103,17 +104,17 @@ export function dehydrateSession(
     turnLines.push(`${roleTag}: ${redacted.text}`);
   }
 
-  const filesTouched = Array.from(filesSet).slice(0, 20);
-  const commands = Array.from(commandsSet)
-    .slice(0, 10)
-    .map((cmd) => {
-      const r = redactSensitiveText(cmd);
-      redactionCount += r.redactionCount;
-      return r.text;
-    });
+  const redactField = (value: string) => {
+    const result = redactSensitiveText(value);
+    redactionCount += result.redactionCount;
+    return result.text;
+  };
+  const project = redactField(session.project);
+  const filesTouched = Array.from(filesSet).slice(0, 20).map(redactField);
+  const commands = Array.from(commandsSet).slice(0, 10).map(redactField);
 
   const timeLabel = formatTimeHm(session.updatedAt || session.startedAt);
-  const header = `### [${session.sourceLabel} | ${session.project} | ${timeLabel}]`;
+  const header = `### [${session.sourceLabel} | ${project} | ${timeLabel}]`;
   const metaLines: string[] = [header];
   if (filesTouched.length > 0) {
     metaLines.push(`Files: ${filesTouched.join(', ')}`);
@@ -126,7 +127,7 @@ export function dehydrateSession(
   return {
     id: session.id,
     sourceLabel: session.sourceLabel,
-    project: session.project,
+    project,
     timeLabel,
     filesTouched,
     commands,
@@ -141,7 +142,15 @@ export function dehydrateSessions(
   sessions: UnifiedSession[],
   options?: DehydrateOptions,
 ): DehydrateBatchResult {
-  const dehydrated = sessions.map((s) => dehydrateSession(s, options));
+  const dehydrated: DehydratedSession[] = [];
+  let used = 0;
+  for (const session of sessions) {
+    const item = dehydrateSession(session, options);
+    // Never split a session across commits or drop a single oversized session.
+    if (dehydrated.length && used + item.dehydratedChars > (options?.maxBatchChars ?? Infinity)) break;
+    dehydrated.push(item);
+    used += item.dehydratedChars + 2;
+  }
   const combinedText = dehydrated.map((d) => d.transcript).join('\n\n');
   const rawChars = dehydrated.reduce((sum, d) => sum + d.rawChars, 0);
   const dehydratedChars = combinedText.length;

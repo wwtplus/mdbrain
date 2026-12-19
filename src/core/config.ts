@@ -1,7 +1,10 @@
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import type { CliProvider } from '../pipeline/cli-provider.js';
 import type { LlmConfig } from '../pipeline/llm.js';
+import { backupFileBeforeModify } from './symlink.js';
 
 export interface MdbrainRc {
   vaultPath: string;
@@ -23,6 +26,7 @@ export interface MdbrainConfig {
   };
   llm?: LlmConfig;
   digest?: {
+    mode?: CliProvider | 'agent' | 'offline';
     gitRepos?: string[];
   };
 }
@@ -64,11 +68,22 @@ export function readGlobalRc(homeDir = os.homedir()): MdbrainRc | null {
   }
 }
 
+function writeConfigFile(file: string, value: unknown): void {
+  const content = `${JSON.stringify(value, null, 2)}\n`;
+  if (fs.existsSync(file)) {
+    if (fs.readFileSync(file, 'utf8') === content) return;
+    const backup = backupFileBeforeModify(file);
+    if (backup) fs.chmodSync(backup, 0o600);
+    fs.chmodSync(file, 0o600);
+  }
+  fs.writeFileSync(file, content, { mode: 0o600 });
+}
+
 export function writeGlobalRc(vaultPath: string, homeDir = os.homedir()): string {
   const rcPath = getGlobalRcPath(homeDir);
   const resolved = path.resolve(expandHome(vaultPath, homeDir));
   const payload: MdbrainRc = { vaultPath: resolved };
-  fs.writeFileSync(rcPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  writeConfigFile(rcPath, payload);
   return rcPath;
 }
 
@@ -134,17 +149,27 @@ export function loadVaultConfig(vaultPath: string): MdbrainConfig {
     return defaults;
   }
 
+  const raw = fs.readFileSync(configPath, 'utf8');
   try {
-    const raw = fs.readFileSync(configPath, 'utf8');
     const parsed = JSON.parse(raw) as Partial<MdbrainConfig>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Expected a JSON object');
+    }
+    const mode = parsed.digest?.mode;
+    if (mode !== undefined && !['codex', 'agy', 'agent', 'offline'].includes(mode)) {
+      throw new Error('Invalid digest mode');
+    }
     return {
+      ...parsed,
       version: typeof parsed.version === 'number' ? parsed.version : defaults.version,
       vaultPath: path.resolve(vaultPath),
       mcp: {
+        ...parsed.mcp,
         command: parsed.mcp?.command || defaults.mcp.command,
         args: Array.isArray(parsed.mcp?.args) ? parsed.mcp.args : defaults.mcp.args,
       },
       agents: {
+        ...parsed.agents,
         claudeCode: parsed.agents?.claudeCode ?? defaults.agents.claudeCode,
         codex: parsed.agents?.codex ?? defaults.agents.codex,
         antigravity: parsed.agents?.antigravity ?? defaults.agents.antigravity,
@@ -155,7 +180,20 @@ export function loadVaultConfig(vaultPath: string): MdbrainConfig {
       digest: parsed.digest,
     };
   } catch {
-    return defaults;
+    // Parser diagnostics may include fragments of a locally stored API key.
+    throw new Error(`Invalid JSON configuration at ${configPath}. Fix the file before retrying. Original file kept.`);
+  }
+}
+
+export function isVaultConfigTracked(vaultPath: string): boolean {
+  try {
+    const tracked = execFileSync('git', ['ls-files', '--', `${INTERNAL_DIRNAME}/${CONFIG_FILENAME}`], {
+      cwd: vaultPath, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return tracked.length > 0;
+  } catch {
+    // A vault can run without Git.
+    return false;
   }
 }
 
@@ -163,6 +201,9 @@ export function saveVaultConfig(vaultPath: string, config: MdbrainConfig): strin
   const internalDir = getInternalDir(vaultPath);
   fs.mkdirSync(internalDir, { recursive: true });
   const configPath = getVaultConfigPath(vaultPath);
-  fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  if (config.llm?.apiKey && isVaultConfigTracked(vaultPath)) {
+    throw new Error(`Refusing to save an API key in Git-tracked ${configPath}. Use an environment variable instead.`);
+  }
+  writeConfigFile(configPath, config);
   return configPath;
 }

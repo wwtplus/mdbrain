@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -5,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   loadVaultConfig,
   resolveVaultPath,
+  saveVaultConfig,
   writeGlobalRc,
 } from '../src/core/config.js';
 import {
@@ -32,6 +34,68 @@ afterEach(() => {
 });
 
 describe('config & vault', () => {
+  it.each(['*.tmp', '.mdbrain/\r\n!.mdbrain/\r\n'])('repairs existing ignore rules once: %j', (original) => {
+    const vault = makeTempDir();
+    const ignore = path.join(vault, '.gitignore');
+    fs.writeFileSync(ignore, original);
+    const first = initVault(vault, { updateGlobalRc: false });
+    expect(fs.readFileSync(first.gitignoreBackup!, 'utf8')).toBe(original);
+    const updated = fs.readFileSync(ignore, 'utf8');
+    expect(updated.startsWith(original)).toBe(true);
+    expect(updated.endsWith(original.includes('\r\n') ? '.mdbrain/\r\n' : '.mdbrain/\n')).toBe(true);
+    execFileSync('git', ['check-ignore', '-q', '.mdbrain/config.json'], { cwd: vault });
+    const second = initVault(vault, { updateGlobalRc: false });
+    expect(second.gitignoreBackup).toBeUndefined();
+    expect(fs.readFileSync(ignore, 'utf8')).toBe(updated);
+  });
+
+  it('keeps Git-tracked configs free of newly supplied local keys', () => {
+    const vault = makeTempDir();
+    const { configPath } = initVault(vault, { updateGlobalRc: false });
+    execFileSync('git', ['add', '-f', '.mdbrain/config.json'], { cwd: vault });
+    const cfg = loadVaultConfig(vault);
+    cfg.llm = { provider: 'openai', model: 'demo', apiKey: 'dummy-test-key' };
+    expect(() => saveVaultConfig(vault, cfg)).toThrow(/Git-tracked/);
+    expect(fs.readFileSync(configPath, 'utf8')).not.toContain('dummy-test-key');
+  });
+
+  it.each(['{"llm":{"apiKey":"test-secret"', 'null', '[]'])('keeps malformed config intact: %j', (raw) => {
+    const home = makeTempDir();
+    const vault = path.join(home, 'vault');
+    const { configPath } = initVault(vault, { initGit: false, updateGlobalRc: false });
+    fs.writeFileSync(configPath, raw);
+    expect(() => initVault(vault, { initGit: false, homeDir: home })).toThrow(/Invalid JSON.*config.json/);
+    expect(() => loadVaultConfig(vault)).not.toThrow(/test-secret/);
+    expect(fs.readFileSync(configPath, 'utf8')).toBe(raw);
+    expect(fs.existsSync(path.join(home, '.mdbrainrc'))).toBe(false);
+  });
+
+  it('leaves existing config untouched and backs up only changed files', () => {
+    const home = makeTempDir();
+    const vault = path.join(home, 'vault');
+    const opts = { homeDir: home, initGit: false };
+    const { configPath, globalRcPath } = initVault(vault, opts);
+    const raw = '{"custom":true,"mcp":{"extension":42}}';
+    fs.writeFileSync(configPath, raw);
+    initVault(vault, opts);
+    expect(fs.readFileSync(configPath, 'utf8')).toBe(raw);
+    const backups = (file: string) => fs.readdirSync(path.dirname(file))
+      .filter((name) => name.startsWith(path.basename(file) + '.bak.'))
+      .map((name) => path.join(path.dirname(file), name));
+    expect(backups(configPath)).toEqual([]);
+    expect(backups(globalRcPath!)).toEqual([]);
+    const cfg = loadVaultConfig(vault);
+    cfg.llm = { provider: 'ollama', model: 'demo' };
+    saveVaultConfig(vault, cfg);
+    saveVaultConfig(vault, cfg);
+    expect(backups(configPath)).toHaveLength(1);
+    expect(fs.readFileSync(backups(configPath)[0], 'utf8')).toBe(raw);
+    expect(fs.statSync(configPath).mode & 0o777).toBe(0o600);
+    expect(loadVaultConfig(vault)).toMatchObject({ custom: true, mcp: { extension: 42 } });
+    writeGlobalRc(path.join(home, 'other'), home);
+    expect(JSON.parse(fs.readFileSync(backups(globalRcPath!)[0], 'utf8')).vaultPath).toBe(vault);
+  });
+
   it('resolves vault path with priority: explicit > env > rc > default', () => {
     const home = makeTempDir();
     const rcVault = path.join(home, 'from-rc');

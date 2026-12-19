@@ -1,8 +1,8 @@
-import fs from 'node:fs';
 import { stdin as input, stdout as output } from 'node:process';
 import readline from 'node:readline/promises';
 import type { Command } from 'commander';
 import {
+  isVaultConfigTracked,
   loadVaultConfig,
   resolveVaultPath,
   saveVaultConfig,
@@ -10,6 +10,7 @@ import {
 import { openMemoryIndex } from '../../core/index-db.js';
 import { initVault } from '../../core/vault.js';
 import type { LlmConfig, LlmProviderType } from '../../pipeline/llm.js';
+import { probeCli, testCli } from '../../pipeline/cli-provider.js';
 
 interface ProviderPreset {
   provider: LlmProviderType;
@@ -52,8 +53,9 @@ const PROVIDER_PRESETS: Record<string, ProviderPreset> = {
 export async function promptLlmConfig(
   ask: (question: string) => Promise<string>,
   log: (line: string) => void = console.log,
+  configure = false,
 ): Promise<LlmConfig | null> {
-  const answer = (await ask('\nConfigure an LLM for daily digests now? [y/N]: ')).trim().toLowerCase();
+  const answer = configure ? 'y' : (await ask('\nConfigure an LLM for daily digests now? [y/N]: ')).trim().toLowerCase();
   if (answer !== 'y' && answer !== 'yes') {
     return null;
   }
@@ -64,10 +66,10 @@ export async function promptLlmConfig(
   }
 
   const choiceRaw = (await ask('Provider [1-4, default 1]: ')).trim() || '1';
-  const preset =
-    PROVIDER_PRESETS[choiceRaw] ??
-    Object.values(PROVIDER_PRESETS).find((p) => p.provider === choiceRaw.toLowerCase()) ??
-    PROVIDER_PRESETS['1'];
+  const preset = Object.values(PROVIDER_PRESETS).find((p, index) =>
+    String(index + 1) === choiceRaw || p.provider === choiceRaw.toLowerCase(),
+  );
+  if (!preset) throw new Error('Invalid provider. Configuration unchanged.');
 
   const baseUrl =
     (await ask(`Base URL [${preset.defaultBaseUrl}]: `)).trim() || preset.defaultBaseUrl;
@@ -97,6 +99,63 @@ export async function promptLlmConfig(
   };
 }
 
+export async function configureDigest(
+  vaultPath: string,
+  ask: (question: string) => Promise<string>,
+  log: (line: string) => void = console.log,
+  env = process.env,
+): Promise<void> {
+  const cfg = loadVaultConfig(vaultPath);
+  const original = JSON.stringify(cfg);
+  const codex = probeCli('codex', env);
+  const agy = probeCli('agy', env);
+  log(`\nDaily digests / 选择摘要方式（当前 ${cfg.digest?.mode ?? cfg.llm?.provider ?? 'offline'}）`);
+  log(`  1. Codex CLI (ChatGPT) — ${codex.status}, login: ${codex.login}`);
+  log(`  2. Antigravity CLI (Google) — ${agy.status}, login: ${agy.login}`);
+  log('  3. 当前 Agent (MCP, manual only)');
+  log('  4. Ollama / API');
+  log('  5. 离线摘要 (offline)');
+  if (cfg.llm) log(`  6. 已有模型 ${cfg.llm.provider}/${cfg.llm.model}`);
+  const choice = (await ask('选择编号，回车保留当前设置 / Enter to keep: ')).trim();
+  if (!choice) return;
+  cfg.digest ??= {};
+  if (choice === '4' || (choice === '6' && cfg.llm)) {
+    if (choice === '4') {
+      const llm = await promptLlmConfig(ask, log, true);
+      if (!llm) return;
+      cfg.llm = llm;
+    }
+    delete cfg.digest.mode;
+  } else if (choice === '5') {
+    cfg.digest.mode = 'offline';
+  } else if (['1', '2', '3'].includes(choice)) {
+    const selected = choice === '1' ? codex : choice === '2' ? agy : undefined;
+    if (selected && !selected.binary) throw new Error('CLI unavailable. Check installation and PATH.');
+    if (selected?.provider === 'codex' && selected.login !== 'chatgpt') {
+      throw new Error('ChatGPT login required. Sign in with codex login, then run mdbrain init again.');
+    }
+    log('会将脱敏后的跨工具对话摘录、项目名、路径、命令和 Git 信息交给所选客户端，可能上传云端并消耗额度。');
+    if (selected) {
+      log(`将使用 ${selected.binary} 发送一条固定测试消息。请确认已登录预期账号并检查计费设置。`);
+    } else {
+      log('所有连接本库的 MCP 客户端均可请求这些材料。请只连接可信客户端，重启后生效。定时摘要暂停。');
+    }
+    if (!/^y(es)?$/i.test((await ask('同意并启用 / Continue? [y/N] ')).trim())) return;
+    if (selected) await testCli(selected.provider, env);
+    cfg.digest.mode = selected?.provider ?? 'agent';
+  } else {
+    throw new Error('Invalid choice. Configuration unchanged.');
+  }
+  if (JSON.stringify(loadVaultConfig(vaultPath)) !== original) {
+    throw new Error('Configuration changed while setting up the digest. Run mdbrain init again.');
+  }
+  saveVaultConfig(vaultPath, cfg);
+  log(`  Digest: ${cfg.digest.mode ?? cfg.llm?.provider}`);
+  if (cfg.digest.mode === 'agent') {
+    log('同步后重启 MCP 客户端，试着说“用 mdbrain 整理今天的工作并保存日报”。');
+  }
+}
+
 export function registerInitCommand(program: Command): void {
   program
     .command('init')
@@ -121,8 +180,15 @@ export function registerInitCommand(program: Command): void {
         console.log(`  Created directories: ${result.createdDirs.join(', ')}`);
       }
       console.log(`  CORE.md: ${result.coreCreated ? 'created' : 'already exists (kept)'}`);
-      console.log(`  .gitignore: ${result.gitignoreCreated ? 'created' : 'already exists (kept)'}`);
+      if (result.gitignoreBackup) {
+        console.log(`  .gitignore: added .mdbrain/ (backup: ${result.gitignoreBackup})`);
+      } else {
+        console.log(`  .gitignore: ${result.gitignoreCreated ? 'created' : 'already exists (kept)'}`);
+      }
       console.log(`  Config: ${result.configPath}`);
+      if (isVaultConfigTracked(result.vaultPath)) {
+        console.warn('[warn] Git already tracks .mdbrain/config.json. Use an environment variable for API keys.');
+      }
       if (result.globalRcPath) {
         console.log(`  Global pointer: ${result.globalRcPath}`);
       }
@@ -134,18 +200,7 @@ export function registerInitCommand(program: Command): void {
       if (!opts.yes && input.isTTY && output.isTTY) {
         const rl = readline.createInterface({ input, output });
         try {
-          const llm = await promptLlmConfig((q) => rl.question(q));
-          if (llm) {
-            const cfg = loadVaultConfig(result.vaultPath);
-            cfg.llm = llm;
-            const cfgPath = saveVaultConfig(result.vaultPath, cfg);
-            try {
-              fs.chmodSync(cfgPath, 0o600);
-            } catch {
-              // ignore chmod errors on platforms that do not support POSIX modes
-            }
-            console.log(`  LLM configured: ${llm.provider}/${llm.model} (${cfgPath})`);
-          }
+          await configureDigest(result.vaultPath, (q) => rl.question(q));
         } finally {
           rl.close();
         }

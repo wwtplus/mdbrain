@@ -20,6 +20,7 @@ import {
 } from '../../core/sync.js';
 import { listVaultMarkdownFiles } from '../../core/vault.js';
 import { resolveApiKey } from '../../pipeline/llm.js';
+import { probeCli, testCli, type CliProbe } from '../../pipeline/cli-provider.js';
 
 export interface AgentHealthItem {
   id: AgentId;
@@ -52,6 +53,8 @@ export interface MdbrainStatusReport {
     provider?: string;
     model?: string;
     apiKeyReady: boolean;
+    cli?: CliProbe;
+    tested?: boolean;
   };
   schedule: ScheduleStatusResult;
   lastDigest?: {
@@ -114,7 +117,9 @@ export function collectMdbrainStatus(
   }
 
   const config = loadVaultConfig(root);
-  const llmCfg = config.llm;
+  const mode = config.digest?.mode;
+  const llmCfg = mode ? undefined : config.llm;
+  const cli = mode === 'codex' || mode === 'agy' ? probeCli(mode, options?.env) : undefined;
   const apiKeyReady = llmCfg
     ? llmCfg.provider === 'ollama' || Boolean(resolveApiKey(llmCfg, options?.env))
     : false;
@@ -137,10 +142,11 @@ export function collectMdbrainStatus(
     counts,
     agents,
     llm: {
-      configured: Boolean(llmCfg),
-      provider: llmCfg?.provider,
+      configured: Boolean(llmCfg || cli || mode === 'agent'),
+      provider: mode ?? llmCfg?.provider,
       model: llmCfg?.model,
       apiKeyReady,
+      ...(cli ? { cli } : {}),
     },
     schedule,
     ...(latest
@@ -162,9 +168,16 @@ export function registerStatusCommand(program: Command): void {
     .description('Show a one-screen health summary of the vault, agents, LLM, and scheduler')
     .option('-p, --path <dir>', 'Vault directory path')
     .option('--json', 'Output raw JSON')
-    .action((opts: { path?: string; json?: boolean }) => {
+    .option('--test', 'Send a short test prompt to the configured CLI (may consume quota)')
+    .action(async (opts: { path?: string; json?: boolean; test?: boolean }) => {
       const vaultPath = resolveVaultPath({ vaultPath: opts.path });
       const report = collectMdbrainStatus(vaultPath);
+      const cli = report.llm.cli;
+      if (opts.test) {
+        if (!cli) throw new Error('--test requires Codex or Antigravity CLI mode.');
+        await testCli(cli.provider);
+        report.llm.tested = true;
+      }
 
       if (opts.json) {
         console.log(JSON.stringify(report, null, 2));
@@ -199,7 +212,13 @@ export function registerStatusCommand(program: Command): void {
       }
 
       console.log('\nLLM & Schedule:');
-      if (report.llm.configured) {
+      if (cli) {
+        console.log(`  CLI:      ${cli.provider} (${cli.status}, login: ${cli.login}, inference: ${report.llm.tested ? 'verified' : 'untested'})`);
+      } else if (report.llm.provider === 'agent') {
+        console.log('  Digest:   current Agent via MCP (manual only)');
+      } else if (report.llm.provider === 'offline') {
+        console.log('  Digest:   offline (no model calls)');
+      } else if (report.llm.configured) {
         console.log(
           `  LLM:      ${report.llm.provider}/${report.llm.model} (key: ${report.llm.apiKeyReady ? 'ready' : 'missing'})`,
         );

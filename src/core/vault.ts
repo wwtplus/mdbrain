@@ -7,11 +7,12 @@ import {
   VAULT_GITIGNORE_TEMPLATE,
 } from '../templates/core-template.js';
 import {
-  createDefaultConfig,
+  getVaultConfigPath,
   loadVaultConfig,
   saveVaultConfig,
   writeGlobalRc,
 } from './config.js';
+import { backupFileBeforeModify } from './symlink.js';
 
 export type MemoryType = 'core' | 'daily' | 'monthly' | 'project' | 'note' | 'skill';
 
@@ -39,6 +40,7 @@ export interface InitVaultResult {
   createdDirs: string[];
   coreCreated: boolean;
   gitignoreCreated: boolean;
+  gitignoreBackup?: string;
   configPath: string;
   gitInitialized: boolean;
   globalRcPath?: string;
@@ -408,18 +410,33 @@ export function initVault(vaultPath: string, options?: InitVaultOptions): InitVa
 
   const gitignorePath = path.join(root, '.gitignore');
   let gitignoreCreated = false;
-  if (!fs.existsSync(gitignorePath)) {
+  let gitignoreBackup: string | undefined;
+  const ignoreStat = fs.lstatSync(gitignorePath, { throwIfNoEntry: false });
+  if (!ignoreStat) {
     fs.writeFileSync(gitignorePath, VAULT_GITIGNORE_TEMPLATE, 'utf8');
     gitignoreCreated = true;
+  } else {
+    if (!ignoreStat.isFile()) {
+      throw new Error(`Expected a regular .gitignore file at ${gitignorePath}`);
+    }
+    const original = fs.readFileSync(gitignorePath, 'utf8');
+    // A later negation can re-include the directory. Put the final rule after it.
+    let ignored = false;
+    for (const line of original.split(/\r?\n/)) {
+      if (/^\/?\.mdbrain\/? *$/.test(line)) ignored = true;
+      if (line.startsWith('!')) ignored = false;
+    }
+    if (!ignored) {
+      const eol = original.includes('\r\n') ? '\r\n' : '\n';
+      const separator = original && !original.endsWith('\n') ? eol : '';
+      gitignoreBackup = backupFileBeforeModify(gitignorePath);
+      fs.appendFileSync(gitignorePath, `${separator}.mdbrain/${eol}`);
+    }
   }
 
-  const existingConfig = loadVaultConfig(root);
-  const config = {
-    ...createDefaultConfig(root),
-    ...existingConfig,
-    vaultPath: root,
-  };
-  const configPath = saveVaultConfig(root, config);
+  const configPath = getVaultConfigPath(root);
+  const config = loadVaultConfig(root);
+  if (!fs.existsSync(configPath)) saveVaultConfig(root, config);
 
   let globalRcPath: string | undefined;
   if (options?.updateGlobalRc !== false) {
@@ -441,6 +458,7 @@ export function initVault(vaultPath: string, options?: InitVaultOptions): InitVa
     createdDirs,
     coreCreated,
     gitignoreCreated,
+    gitignoreBackup,
     configPath,
     gitInitialized,
     globalRcPath,

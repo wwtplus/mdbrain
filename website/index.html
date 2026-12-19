@@ -73,10 +73,10 @@
 
       <p
         class="hero-sub reveal"
-        data-zh="让 Claude Code、Codex、Antigravity、OpenCode 与 DeepSeek Harness 共享全局规则、自动记住昨天做了什么，并通过本地 stdio MCP 毫秒级按需召回历史决策与踩坑。"
-        data-en="Unify Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness with shared global rules, automated daily digests, and millisecond SQLite FTS5 retrieval over stdio MCP."
+        data-zh="让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享本地记忆。用已登录的 CLI 或当前 Agent 写日报，无需另配 API Key。"
+        data-en="Share local memory across Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness. Use your signed-in CLI or current agent for daily digests without another API key."
       >
-        让 Claude Code、Codex、Antigravity、OpenCode 与 DeepSeek Harness 共享全局规则、自动记住昨天做了什么，并通过本地 stdio MCP 毫秒级按需召回历史决策与踩坑。
+        让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享本地记忆。用已登录的 CLI 或当前 Agent 写日报，无需另配 API Key。
       </p>
 
       <div class="hero-actions reveal">
@@ -460,7 +460,7 @@
           </div>
           <h3 data-zh="安装并初始化知识库" data-en="Install & Initialize Vault">安装并初始化知识库</h3>
           <pre><code>npm install -g mdbrain-cli
-mdbrain init             # 创建知识库并可选交互引导配置大模型</code></pre>
+mdbrain init             # 选择 CLI、当前 Agent、离线或 API</code></pre>
         </div>
 
         <div class="step-card spotlight reveal">
@@ -485,21 +485,15 @@ mdbrain status           # 一屏体检五端状态</code></pre>
             <span class="step-num">03</span>
             <button
               class="copy-btn copy-sm"
-              data-copy='{"llm":{"provider":"openai","model":"gpt-5-mini","baseUrl":"https://api.openai.com/v1","apiKeyEnv":"OPENAI_API_KEY"}}'
+              data-copy="mdbrain digest --dry-run"
               type="button"
               data-zh="复制"
               data-en="Copy"
             >复制</button>
           </div>
-          <h3 data-zh="配置摘要模型（BYOK / Ollama）" data-en="Configure Digest LLM (BYOK / Ollama)">配置摘要模型（BYOK / Ollama）</h3>
-          <pre><code>// 编辑 ~/mdbrain/.mdbrain/config.json（支持 openai / anthropic / gemini / ollama）
-"llm": {
-  "provider": "openai",
-  "model": "gpt-5-mini",
-  "baseUrl": "https://api.openai.com/v1",
-  "apiKeyEnv": "OPENAI_API_KEY"
-}
-// 离线零外网也可改用 provider: "ollama" 或 --no-llm</code></pre>
+          <h3 data-zh="无需另配 API Key" data-en="No extra API key required">无需另配 API Key</h3>
+          <p data-zh="选择 Codex 或 Antigravity CLI 后，先在本地预览将发送的内容。当前 Agent 模式下，重启客户端后直接请它用 mdbrain 整理今天的工作。" data-en="Preview redacted records locally before sending them to Codex or Antigravity CLI. In Agent mode, restart the client and ask it to summarize today with mdbrain.">选择 Codex 或 Antigravity CLI 后，先在本地预览将发送的内容。当前 Agent 模式下，重启客户端后直接请它用 mdbrain 整理今天的工作。</p>
+          <pre><code>mdbrain digest --dry-run</code></pre>
         </div>
 
         <div class="step-card spotlight reveal">
@@ -507,15 +501,14 @@ mdbrain status           # 一屏体检五端状态</code></pre>
             <span class="step-num">04</span>
             <button
               class="copy-btn copy-sm"
-              data-copy="mdbrain digest --dry-run && mdbrain schedule install --digest-only --interval-hours 3 && mdbrain logs --stats"
+              data-copy="mdbrain schedule install --digest-only && mdbrain logs --stats"
               type="button"
               data-zh="复制"
               data-en="Copy"
             >复制</button>
           </div>
-          <h3 data-zh="开启自动摘要与日志账单" data-en="Enable Digests & Audit Logs">开启自动摘要与日志账单</h3>
-          <pre><code>mdbrain digest --dry-run
-mdbrain schedule install --digest-only --interval-hours 3
+          <h3 data-zh="可选定时摘要（当前 Agent 模式跳过）" data-en="Optional scheduling (skip in Agent mode)">可选定时摘要（当前 Agent 模式跳过）</h3>
+          <pre><code>mdbrain schedule install --digest-only
 mdbrain logs --stats</code></pre>
         </div>
       </div>
