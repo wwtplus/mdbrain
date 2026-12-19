@@ -64,7 +64,7 @@ daily/YYYY-MM-DD.md                                                             
 # 0. 全局安装（Node.js >= 20）
 npm install -g mdbrain-cli
 
-# 1. 一键初始化目录与 CORE.md
+# 1. 一键初始化目录、CORE.md，并交互式引导配置摘要大模型（非交互可加 --yes）
 mdbrain init
 
 # 2. 探测本机四端 Agent 并同步全局规则、skills 软链接与 MCP 配置（自动备份原文件）

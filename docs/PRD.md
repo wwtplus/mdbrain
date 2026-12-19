@@ -54,6 +54,7 @@
   * `skills-inbox/`：待人工审核的候选技能目录；
   * `.mdbrain/`：配置文件 `config.json` 与可重建的本地 SQLite FTS5 索引（默认加入 `.gitignore`）。
 * 自动初始化 Git 仓库并生成 `.gitignore`。
+* 在交互式终端中可选引导配置每日摘要大模型（OpenAI 兼容 / Anthropic / Gemini / 本地 Ollama，自动以 `600` 权限写入 `.mdbrain/config.json`；传 `--yes` 可跳过进入非交互模式）。
 
 ### F2. 多 Agent 规则与技能软链接同步（`mdbrain sync`）
 * 自动探测本机已安装的 **Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness（`dsh`）** 配置路径：
