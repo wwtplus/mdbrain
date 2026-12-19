@@ -14,7 +14,7 @@ const program = new Command();
 program
   .name('mdbrain')
   .description('One local Markdown brain for all your AI agents — shared memory, daily digests, and evolving skills.')
-  .version('0.2.0');
+  .version('0.2.1');
 
 registerInitCommand(program);
 registerReindexCommand(program);
