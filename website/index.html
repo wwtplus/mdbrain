@@ -279,9 +279,67 @@
     <!-- Architecture -->
     <section id="architecture" class="section container">
       <div class="section-head reveal">
-        <span class="section-kicker" data-zh="ARCHITECTURE" data-en="ARCHITECTURE">ARCHITECTURE</span>
+        <span class="section-kicker">ARCHITECTURE</span>
+        <h2 data-zh="mdbrain 的四层记忆" data-en="Four layers of memory">mdbrain 的四层记忆</h2>
+        <p data-zh="助手共享一份简短的规则，按需查阅日报和笔记。原始会话留在各工具的目录里。" data-en="Keep shared rules in CORE.md and look up digests and project notes as needed. Original sessions stay in each tool’s own folder.">助手共享一份简短的规则，按需查阅日报和笔记。原始会话留在各工具的目录里。</p>
+      </div>
+
+      <figure class="memory-map reveal" id="memory-layers">
+        <div class="memory-stack">
+          <svg class="memory-plates" viewBox="0 0 220 360" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <g id="memory-plate" stroke="currentColor" stroke-linejoin="round">
+                <path d="M5 0 89 34 173 0v8L89 42 5 8Z" fill="#131922"/>
+                <path d="M5 0 89-34 173 0 89 34Z" fill="currentColor" fill-opacity=".12"/>
+                <path d="M89 34v8M173 0h44" fill="none"/>
+                <circle cx="217" r="2" fill="currentColor"/>
+              </g>
+            </defs>
+            <use href="#memory-plate" y="45" class="layer-0"/>
+            <use href="#memory-plate" y="135" class="layer-1"/>
+            <use href="#memory-plate" y="225" class="layer-2"/>
+            <use href="#memory-plate" y="315" class="layer-3"/>
+          </svg>
+          <ol>
+            <li class="layer-0">
+              <span class="layer-id">L0</span>
+              <div><strong data-zh="原始记录" data-en="Source records">原始记录</strong><span data-zh="会话日志 · Git 提交" data-en="Session logs · Git commits">会话日志 · Git 提交</span></div>
+              <p data-zh="生成日报时读取。核对原话或代码改动时，可查原始会话或提交。" data-en="Digests use local logs and Git history. Check the original session or commit for exact wording or code changes.">生成日报时读取。核对原话或代码改动时，可查原始会话或提交。</p>
+            </li>
+            <li class="layer-1">
+              <span class="layer-id">L1</span>
+              <div><strong data-zh="核心记忆" data-en="Core memory">核心记忆</strong><code>CORE.md</code></div>
+              <p data-zh="各助手共享的全局规则，包含个人偏好、协作约定和近期笔记目录。" data-en="Shared through each assistant’s global rules. Holds preferences, working agreements and a short index of recent notes.">各助手共享的全局规则，包含个人偏好、协作约定和近期笔记目录。</p>
+            </li>
+            <li class="layer-2">
+              <span class="layer-id">L2</span>
+              <div><strong data-zh="情景记忆" data-en="Episodic memory">情景记忆</strong><code>daily/ · monthly/</code></div>
+              <p data-zh="按日期回顾进度和待办。可定时生成日报，月度归档需手动整理。" data-en="Review progress and open tasks by date. Generate daily digests on demand or on a schedule. Monthly archives are currently manual.">按日期回顾进度和待办。可定时生成日报，月度归档需手动整理。</p>
+            </li>
+            <li class="layer-3">
+              <span class="layer-id">L3</span>
+              <div><strong data-zh="长期记忆" data-en="Long-term memory">长期记忆</strong><code>projects/ · notes/ · skills/</code></div>
+              <p data-zh="按主题查阅项目决策和经验笔记，跨工具复用已有技能。" data-en="Save decisions and lessons in notes for assistants to look up when needed. Sync existing skills across tools.">按主题查阅项目决策和经验笔记，跨工具复用已有技能。</p>
+            </li>
+          </ol>
+        </div>
+        <figcaption>
+          <div class="memory-questions">
+            <button type="button" aria-pressed="true" aria-controls="memory-case-0" data-zh="整理今天的工作" data-en="Summarize today">整理今天的工作</button>
+            <button type="button" aria-pressed="false" aria-controls="memory-case-1" data-zh="昨天还有什么没做完？" data-en="What’s still open?">昨天还有什么没做完？</button>
+            <button type="button" aria-pressed="false" aria-controls="memory-case-2" data-zh="上次为什么这样设计？" data-en="Why this design?">上次为什么这样设计？</button>
+          </div>
+          <div class="memory-answers" aria-live="polite">
+            <p id="memory-case-0"><code>L0 → L2</code><span data-zh="mdbrain 从各工具的会话和相关 Git 提交中提取当天记录，精简并脱敏后生成日报。" data-en="mdbrain trims and redacts the day’s session excerpts and related Git records to create a digest.">mdbrain 从各工具的会话和相关 Git 提交中提取当天记录，精简并脱敏后生成日报。</span></p>
+            <p id="memory-case-1" hidden><code>L1 → L2</code><span data-zh="助手按 CORE.md 中的约定查找昨天的日报，从中列出未完成的任务，无需重读整段对话。" data-en="Following the rules in CORE.md, your assistant can read yesterday’s digest for open tasks without replaying the full conversation.">助手按 CORE.md 中的约定查找昨天的日报，从中列出未完成的任务，无需重读整段对话。</span></p>
+            <p id="memory-case-2" hidden><code>L1 → L3</code><span data-zh="如果你把选型理由记在项目笔记里，换一个助手也能按共享规则检索并读到当时的决定。" data-en="If the decision is in a project note, another assistant can follow the shared rules to find it and read the rationale.">如果你把选型理由记在项目笔记里，换一个助手也能按共享规则检索并读到当时的决定。</span></p>
+          </div>
+        </figcaption>
+      </figure>
+      <p class="memory-roadmap" data-zh="规划中 · 每周自动整理记忆、自动生成月度归档、草拟技能并交由人工审核。" data-en="Planned · Weekly consolidation, automatic monthly archives and skill drafts for human review.">规划中 · 每周自动整理记忆、自动生成月度归档、草拟技能并交由人工审核。</p>
+
+      <div class="section-head reveal">
         <h2 data-zh="从工作记录到可搜索的日报" data-en="From work sessions to searchable digests">从工作记录到可搜索的日报</h2>
-        <p data-zh="原始日志保留在各工具的目录里。mdbrain 在本机整理记录，按你选择的方式生成日报。" data-en="Original logs stay in each tool’s folder. mdbrain prepares records locally and uses your chosen method to create a digest.">原始日志保留在各工具的目录里。mdbrain 在本机整理记录，按你选择的方式生成日报。</p>
       </div>
 
       <div class="arch-grid">

@@ -95,3 +95,15 @@ const observer = new IntersectionObserver(
 );
 
 document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+// Keep bilingual content in the HTML so switching languages preserves the selected example.
+const questions = document.querySelectorAll('.memory-questions button');
+questions.forEach(question => {
+  question.addEventListener('click', () => {
+    for (const item of questions) {
+      const selected = item === question;
+      item.setAttribute('aria-pressed', String(selected));
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+    }
+  });
+});
