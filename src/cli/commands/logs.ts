@@ -10,6 +10,7 @@ import {
 
 const VALID_TYPES = new Set<EventType>([
   'digest',
+  'model-test',
   'consolidate',
   'mcp',
   'sync',
@@ -35,6 +36,7 @@ function summarizeEvent(ev: LogEvent): string {
   const d = ev.details ?? {};
   const parts: string[] = [];
 
+  if (ev.type === 'model-test') return 'model test · ' + (ev.details?.failure ?? ev.status);
   if (ev.type === 'digest' || ev.type === 'consolidate') {
     if (d.date) parts.push(`date=${d.date}`);
     if (d.sessionsProcessed !== undefined) parts.push(`sessions=${d.sessionsProcessed}`);
@@ -97,7 +99,7 @@ export function registerLogsCommand(program: Command): void {
     .command('logs')
     .description('Inspect local run logs, LLM token usage bills, and MCP audit events')
     .option('-p, --path <dir>', 'Vault directory path')
-    .option('-t, --type <type>', 'Filter by event type (digest|consolidate|mcp|sync|reindex|schedule|skill)')
+    .option('-t, --type <type>', 'Filter by event type (digest|model-test|consolidate|mcp|sync|reindex|schedule|skill)')
     .option('-m, --month <YYYY-MM>', 'Filter by year-month shard (e.g. 2026-12)')
     .option('-e, --errors', 'Show only events with errors or warnings')
     .option('-s, --stats', 'Show aggregated token usage, dehydration, and MCP audit stats')

@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import Database from 'better-sqlite3';
+import { checkDigestAlerts } from '../../core/digest-alerts.js';
+import { collectActivity } from '../../core/activity.js';
+import { digestHealth } from '../../core/digest-health.js';
+import { statusStats } from '../../core/status-stats.js';
+import { modelHealth, testModel } from '../../pipeline/model-health.js';
+import { renderStatus } from './status-view.js';
 import type { Command } from 'commander';
 import {
   getIndexDbPath,
@@ -19,9 +26,9 @@ import {
   type AgentId,
 } from '../../core/sync.js';
 import { listVaultMarkdownFiles } from '../../core/vault.js';
-import { Updates, describeUpdate, type UpdateStatus } from '../../core/update.js';
+import { Updates, type UpdateStatus } from '../../core/update.js';
 import { resolveApiKey } from '../../pipeline/llm.js';
-import { probeCli, testCli, type CliProbe } from '../../pipeline/cli-provider.js';
+import { probeCli, type CliProbe } from '../../pipeline/cli-provider.js';
 
 export interface AgentHealthItem {
   id: AgentId;
@@ -32,9 +39,19 @@ export interface AgentHealthItem {
   skillsSynced: number;
   skillsTotal: number;
   ready: boolean;
+  sessions: number;
+  lastActivity?: string;
+  mcpCalls: number;
+  connected: boolean;
+  clientTrust?: 'unverified';
 }
 
-export interface MdbrainStatusReport {
+export interface MdbrainStatusReport extends ReturnType<typeof statusStats> {
+  activity: ReturnType<typeof collectActivity>;
+  digest: ReturnType<typeof digestHealth>;
+  notifications: boolean;
+  index: 'ready' | 'missing' | 'error';
+  markdownBytes: number;
   vaultPath: string;
   initialized: boolean;
   coreLines: number;
@@ -56,6 +73,7 @@ export interface MdbrainStatusReport {
     apiKeyReady: boolean;
     cli?: CliProbe;
     tested?: boolean;
+    health: ReturnType<typeof modelHealth>;
   };
   schedule: ScheduleStatusResult;
   updates: UpdateStatus;
@@ -67,15 +85,29 @@ export interface MdbrainStatusReport {
   };
 }
 
+function checkIndex(file: string) {
+  if (!fs.existsSync(file)) return 'missing';
+  try {
+    const db = new Database(file, { readonly: true, fileMustExist: true, timeout: 250 });
+    try {
+      db.prepare("SELECT rowid FROM docs_fts WHERE docs_fts MATCH 'mdbrain' LIMIT 1").get();
+      return 'ready';
+    } finally { db.close(); }
+  } catch { return 'error'; }
+}
+
 export function collectMdbrainStatus(
   vaultPath: string,
-  options?: { homeDir?: string; platform?: SchedulePlatform; env?: NodeJS.ProcessEnv },
+  options?: { homeDir?: string; platform?: SchedulePlatform; env?: NodeJS.ProcessEnv; now?: number; days?: number; testEvent?: LogEvent },
 ): MdbrainStatusReport {
   const root = path.resolve(vaultPath);
+  const now = options?.now ?? Date.now();
+  const days = options?.days ?? 7;
+  if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error('--days 请输入 1 到 30 之间的整数');
   const homeDir = options?.homeDir ?? os.homedir();
   const corePath = path.join(root, 'CORE.md');
   const initialized = fs.existsSync(corePath);
-  const coreLines = initialized ? fs.readFileSync(corePath, 'utf8').split('\n').length : 0;
+  const coreLines = initialized ? fs.readFileSync(corePath, 'utf8').match(/[^\n]*\n|[^\n]+$/g)?.length ?? 0 : 0;
   const indexExists = fs.existsSync(getIndexDbPath(root));
 
   const files = initialized ? listVaultMarkdownFiles(root, { includeSkillsInbox: true }) : [];
@@ -97,6 +129,27 @@ export function collectMdbrainStatus(
     else if (f.relativePath.startsWith('skills-inbox/')) counts.skillsInbox += 1;
   }
 
+  const config = loadVaultConfig(root);
+  const mode = config.digest?.mode;
+  const llmCfg = mode ? undefined : config.llm;
+  const cli = mode === 'codex' || mode === 'agy' ? probeCli(mode, options?.env) : undefined;
+  const apiKeyReady = llmCfg
+    ? llmCfg.provider === 'ollama' || Boolean(resolveApiKey(llmCfg, options?.env))
+    : false;
+
+  const schedule = getScheduleStatus({
+    platform: options?.platform, vaultPath: root,
+    homeDir,
+  });
+
+  const events = initialized ? readLogEvents(root) : [];
+  const latest = events.find(e => e.type === 'digest');
+  const plan = schedule.plan?.matchesVault && mode !== 'agent' ? schedule.plan : undefined;
+  const activity = collectActivity(config, { now, days, homeDir, plan,
+    adapters: initialized ? undefined : [] });
+  const stats = statusStats(root, events, activity.since, now);
+  const digest = digestHealth(config, events, schedule, activity, now);
+
   let agents: AgentHealthItem[] = [];
   if (initialized) {
     const drySync = syncAllAgents({ vaultPath: root, homeDir, dryRun: true });
@@ -107,8 +160,13 @@ export function collectMdbrainStatus(
       const skillsSynced = a.skills.filter((s) => s.result.status === 'unchanged').length;
       return {
         id: a.agent,
+        sessions: activity.byAgent[a.agent]?.sessions ?? 0,
+        lastActivity: activity.byAgent[a.agent]?.lastActivity,
+        mcpCalls: stats.mcp.byClient[a.agent] ?? 0,
+        connected: stats.mcp.live.includes(a.agent),
         displayName: a.displayName,
         detected: a.detected,
+        ...(a.agent === 'workbuddy' && mcpSynced ? { clientTrust: 'unverified' as const } : {}),
         ruleSynced,
         mcpSynced,
         skillsSynced,
@@ -118,27 +176,12 @@ export function collectMdbrainStatus(
     });
   }
 
-  const config = loadVaultConfig(root);
-  const mode = config.digest?.mode;
-  const llmCfg = mode ? undefined : config.llm;
-  const cli = mode === 'codex' || mode === 'agy' ? probeCli(mode, options?.env) : undefined;
-  const apiKeyReady = llmCfg
-    ? llmCfg.provider === 'ollama' || Boolean(resolveApiKey(llmCfg, options?.env))
-    : false;
-
-  const schedule = getScheduleStatus({
-    platform: options?.platform,
-    homeDir,
-  });
-
-  const recentDigests: LogEvent[] = initialized
-    ? readLogEvents(root, { type: 'digest', limit: 1 })
-    : [];
-  const latest = recentDigests[0];
-
   return {
     vaultPath: root,
-    initialized,
+    initialized, digest, activity, ...stats,
+    notifications: config.digest?.notifications !== false,
+    markdownBytes: files.reduce((sum, f) => sum + (fs.statSync(f.absolutePath, { throwIfNoEntry: false })?.size ?? 0), 0),
+    index: checkIndex(getIndexDbPath(root)),
     coreLines,
     indexExists,
     counts,
@@ -148,6 +191,8 @@ export function collectMdbrainStatus(
       provider: mode ?? llmCfg?.provider,
       model: llmCfg?.model,
       apiKeyReady,
+      health: modelHealth(config, options?.testEvent ? [options.testEvent] : events, now, apiKeyReady, cli),
+      ...(options?.testEvent ? { tested: options.testEvent.status === 'ok' } : {}),
       ...(cli ? { cli } : {}),
     },
     schedule,
@@ -171,86 +216,26 @@ export function registerStatusCommand(program: Command): void {
     .description('Show a one-screen health summary of the vault, agents, LLM, and scheduler')
     .option('-p, --path <dir>', 'Vault directory path')
     .option('--json', 'Output raw JSON')
-    .option('--test', 'Send a short test prompt to the configured CLI (may consume quota)')
-    .action(async (opts: { path?: string; json?: boolean; test?: boolean }) => {
+    .option('--days <n>', 'Session, digest and MCP statistics for the last 1–30 days', '7')
+    .option('--verbose', 'Include agent configuration, tool and model breakdowns')
+    .option('--test', 'Test the selected CLI or API with a fixed message (may consume quota)')
+    .action(async (opts: { path?: string; json?: boolean; test?: boolean; days: string; verbose?: boolean }) => {
+      if (!/^(?:[1-9]|[12]\d|30)$/.test(opts.days)) throw new Error('--days 请输入 1 到 30 之间的整数');
       const vaultPath = resolveVaultPath({ vaultPath: opts.path });
-      const report = collectMdbrainStatus(vaultPath);
-      const cli = report.llm.cli;
+      const testEvent = opts.test && fs.existsSync(path.join(vaultPath, 'CORE.md'))
+        ? await testModel(vaultPath, loadVaultConfig(vaultPath)) : undefined;
+      const report = collectMdbrainStatus(vaultPath, { days: Number(opts.days), testEvent });
       if (opts.test) {
-        if (!cli) throw new Error('--test requires Codex or Antigravity CLI mode.');
-        await testCli(cli.provider);
-        report.llm.tested = true;
-      }
-
-      if (opts.json) {
-        console.log(JSON.stringify(report, null, 2));
-        return;
-      }
-
-      console.log(`mdbrain status — ${report.vaultPath}`);
-      const update = report.updates;
-      console.log(`  Version:  ${update.current} | npm: ${update.latest ?? 'unknown'} | updates: ${update.mode}`);
-      if (update.mode === 'invalid') console.log('  更新配置或记录异常，已暂停自动更新。');
-      if (update.attempted) console.log('  Last check: ' + new Date(update.attempted).toLocaleString());
-      if (update.last) {
-        console.log(`  Last update event: ${new Date(update.last.at).toLocaleString()} · ${describeUpdate(update.last)}`);
-      }
-      if (update.lastChange && update.lastChange.at !== update.last?.at) {
-        console.log('  Last installation: ' + describeUpdate(update.lastChange));
-      }
-      if (update.skipped) console.log('  Skipping automatic upgrade to ' + update.skipped);
-      if (!report.initialized) {
-        console.log('  Vault: NOT initialized (run `mdbrain init` first)');
-        return;
-      }
-
-      console.log(
-        `  Vault:    CORE.md (${report.coreLines} lines) | FTS5 index: ${report.indexExists ? 'ready' : 'missing'}`,
-      );
-      console.log(
-        `  Docs:     total=${report.counts.total} (daily=${report.counts.daily}, projects=${report.counts.projects}, notes=${report.counts.notes}, skills=${report.counts.skills}, inbox=${report.counts.skillsInbox})`,
-      );
-
-      console.log('\nAgents:');
-      for (const a of report.agents) {
-        if (!a.detected) {
-          console.log(`  - ${a.displayName.padEnd(12)} not detected`);
-          continue;
+        report.llm.tested ??= false;
+        if (!report.initialized || testEvent?.status === 'error' || !report.llm.provider ||
+            (report.llm.provider === 'agent' && !report.agents.some(a => a.mcpSynced || a.connected))) {
+          process.exitCode = 1;
         }
-        const badge = a.ready ? 'READY' : 'NEEDS SYNC';
-        const ruleStr = a.ruleSynced ? 'rule=ok' : 'rule=pending';
-        const mcpStr = a.mcpSynced ? 'mcp=ok' : 'mcp=pending';
-        const skillsStr =
-          a.skillsTotal > 0 ? ` skills=${a.skillsSynced}/${a.skillsTotal}` : '';
-        console.log(`  - ${a.displayName.padEnd(12)} [${badge}] (${ruleStr}, ${mcpStr}${skillsStr})`);
       }
-
-      console.log('\nLLM & Schedule:');
-      if (cli) {
-        console.log(`  CLI:      ${cli.provider} (${cli.status}, login: ${cli.login}, inference: ${report.llm.tested ? 'verified' : 'untested'})`);
-      } else if (report.llm.provider === 'agent') {
-        console.log('  Digest:   current Agent via MCP (manual only)');
-      } else if (report.llm.provider === 'offline') {
-        console.log('  Digest:   offline (no model calls)');
-      } else if (report.llm.configured) {
-        console.log(
-          `  LLM:      ${report.llm.provider}/${report.llm.model} (key: ${report.llm.apiKeyReady ? 'ready' : 'missing'})`,
-        );
-      } else {
-        console.log('  LLM:      not configured (offline fallback mode)');
-      }
-      console.log(
-        `  Schedule: digest=${report.schedule.digestInstalled ? 'installed' : 'off'}, consolidate=${report.schedule.consolidateInstalled ? 'installed' : 'off'} (${report.schedule.platform})`,
-      );
-
-      if (report.lastDigest) {
-        const tok =
-          report.lastDigest.totalTokens !== undefined
-            ? `, tokens=${report.lastDigest.totalTokens}`
-            : '';
-        console.log(
-          `  Digest:   last=${report.lastDigest.timestamp} (${report.lastDigest.status}${report.lastDigest.date ? `, date=${report.lastDigest.date}` : ''}${tok})`,
-        );
+      if (opts.json) console.log(JSON.stringify(report, null, 2));
+      else {
+        console.log(renderStatus(report, opts.verbose));
+        if (!opts.test && process.stdout.isTTY && process.stderr.isTTY) checkDigestAlerts(vaultPath, true, report);
       }
     });
 }

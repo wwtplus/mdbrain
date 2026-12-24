@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
 import { loadVaultConfig } from './config.js';
 import { appendLogEvent } from './logger.js';
@@ -15,7 +16,8 @@ export type AgentId =
   | 'codex'
   | 'antigravity'
   | 'opencode'
-  | 'deepseek-harness';
+  | 'deepseek-harness'
+  | 'workbuddy';
 
 export interface AgentTarget {
   id: AgentId;
@@ -25,7 +27,7 @@ export interface AgentTarget {
   ruleTargetPath: string;
   skillsDir: string;
   mcpConfigPath: string;
-  mcpFormat: 'claude-json' | 'codex-toml' | 'antigravity-json' | 'opencode-json' | 'dsh-yaml';
+  mcpFormat: 'claude-json' | 'codex-toml' | 'antigravity-json' | 'opencode-json' | 'dsh-yaml' | 'workbuddy-json';
 }
 
 export type McpSyncStatus =
@@ -57,6 +59,7 @@ export interface SyncAllOptions {
   homeDir?: string;
   dryRun?: boolean;
   agents?: AgentId[];
+  previewInitialization?: boolean;
   mcpCommand?: string;
   mcpArgs?: string[];
   now?: Date;
@@ -121,6 +124,16 @@ export function getAgentTargets(homeDir = os.homedir()): AgentTarget[] {
       mcpConfigPath: path.join(homeDir, '.dsh', 'profiles', 'web', 'cordis.patch.yml'),
       mcpFormat: 'dsh-yaml',
     },
+    {
+      id: 'workbuddy',
+      displayName: 'WorkBuddy',
+      detectPaths: [path.join(homeDir, '.workbuddy')],
+      requireDirectory: true,
+      ruleTargetPath: path.join(homeDir, '.workbuddy', 'rules', 'mdbrain.md'),
+      skillsDir: path.join(homeDir, '.workbuddy', 'skills'),
+      mcpConfigPath: path.join(homeDir, '.workbuddy', 'mcp.json'),
+      mcpFormat: 'workbuddy-json',
+    },
   ];
 }
 
@@ -171,7 +184,7 @@ function syncJsonMcpConfig(
   configPath: string,
   topKey: 'mcpServers' | 'mcp',
   desiredEntry: Record<string, unknown>,
-  options: { dryRun: boolean; now: Date },
+  options: { dryRun: boolean; now: Date; preserveServerOptions?: boolean },
 ): McpSyncResult {
   const exists = fs.existsSync(configPath);
   let rootObj: Record<string, unknown> = {};
@@ -191,19 +204,29 @@ function syncJsonMcpConfig(
           };
         }
       }
-    } catch (err) {
+    } catch {
+      // JSON.parse diagnostics can contain credentials from another connector.
       return {
         status: 'error',
         configPath,
-        error: `Failed to parse existing JSON config: ${err instanceof Error ? err.message : String(err)}`,
+        error: 'Cannot read or parse existing JSON config. Original file kept.',
       };
     }
   }
 
-  const existingSection =
-    rootObj[topKey] && typeof rootObj[topKey] === 'object' && !Array.isArray(rootObj[topKey])
-      ? (rootObj[topKey] as Record<string, unknown>)
-      : {};
+  const section = rootObj[topKey];
+  if (section !== undefined && (!section || typeof section !== 'object' || Array.isArray(section))) {
+    return { status: 'error', configPath, error: `Expected an object at ${topKey}. Original file kept.` };
+  }
+  const existingSection = (section ?? {}) as Record<string, unknown>;
+  if (options.preserveServerOptions && existingSection.mdbrain !== undefined) {
+    const current = existingSection.mdbrain;
+    if (!current || typeof current !== 'object' || Array.isArray(current) || 'url' in current) {
+      return { status: 'error', configPath, error: 'Unexpected mdbrain server configuration. Original file kept.' };
+    }
+    // Keep client preferences, environment variables and disabled tools across syncs.
+    desiredEntry = { ...current, ...desiredEntry };
+  }
 
   if (deepEqualJson(existingSection.mdbrain, desiredEntry)) {
     return {
@@ -283,7 +306,7 @@ function syncCodexTomlMcpConfig(
       return {
         status: 'error',
         configPath,
-        error: `Failed to parse existing TOML config: ${err instanceof Error ? err.message : String(err)}`,
+        error: 'Failed to parse existing TOML config. Original file kept.',
       };
     }
   }
@@ -403,13 +426,33 @@ function syncDshYamlMcpConfig(
   };
 }
 
+// The desktop app may not inherit the interactive shell's PATH or MDBRAIN_VAULT.
+// tsup bundles this module into both dist/index.js and dist/cli/index.js.
+function workBuddyServer(command: string, args: string[], vaultPath: string) {
+  if (command !== 'mdbrain' || args.length !== 1 || args[0] !== 'mcp') {
+    return { command, args };
+  }
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const cli = path.basename(dir) === 'cli' ? path.join(dir, 'index.js')
+    : path.basename(dir) === 'core' ? path.resolve(dir, '../../dist/cli/index.js')
+    : path.join(dir, 'cli/index.js');
+  const pinned = ['mcp', '--path', vaultPath];
+  return fs.existsSync(cli) ? { command: process.execPath, args: [cli, ...pinned] }
+    : { command, args: pinned };
+}
+
 function syncAgentMcp(
   target: AgentTarget,
   command: string,
   args: string[],
-  options: { dryRun: boolean; now: Date },
+  options: { dryRun: boolean; now: Date; vaultPath: string },
 ): McpSyncResult {
   switch (target.mcpFormat) {
+    case 'workbuddy-json':
+      return syncJsonMcpConfig(
+        target.mcpConfigPath, 'mcpServers', workBuddyServer(command, args, options.vaultPath),
+        { ...options, preserveServerOptions: true },
+      );
     case 'claude-json':
     case 'antigravity-json':
       return syncJsonMcpConfig(
@@ -435,7 +478,7 @@ function syncAgentMcp(
 export function syncAllAgents(options: SyncAllOptions): SyncAllResult {
   const vaultPath = path.resolve(options.vaultPath);
   const corePath = path.join(vaultPath, 'CORE.md');
-  if (!fs.existsSync(corePath)) {
+  if (!fs.existsSync(corePath) && !(options.dryRun && options.previewInitialization)) {
     throw new Error(
       `CORE.md not found at ${corePath}. Run \`mdbrain init\` first before syncing.`,
     );
@@ -447,8 +490,12 @@ export function syncAllAgents(options: SyncAllOptions): SyncAllResult {
   const dryRun = options.dryRun ?? false;
   const now = options.now ?? new Date();
   const approvedSkills = listApprovedSkills(vaultPath);
+  if (config.agents.workbuddy === false && options.agents?.includes('workbuddy')) {
+    throw new Error('WorkBuddy is disabled in this vault. Check agents.workbuddy in .mdbrain/config.json.');
+  }
   const targets = getAgentTargets(options.homeDir).filter(
-    (t) => !options.agents || options.agents.includes(t.id),
+    (t) => (!options.agents || options.agents.includes(t.id)) &&
+      (t.id !== 'workbuddy' || config.agents.workbuddy !== false),
   );
 
   const startedAt = Date.now();
@@ -466,6 +513,11 @@ export function syncAllAgents(options: SyncAllOptions): SyncAllResult {
       continue;
     }
 
+    const mcp = syncAgentMcp(target, mcpCommand, mcpArgs, { dryRun, now, vaultPath });
+    if (mcp.status === 'error') {
+      results.push({ agent: target.id, displayName: target.displayName, detected, skills: [], mcp });
+      continue;
+    }
     const rule = ensureSymlink(corePath, target.ruleTargetPath, { dryRun, now });
 
     const skills: Array<{ name: string; result: SymlinkResult }> = [];
@@ -474,8 +526,6 @@ export function syncAllAgents(options: SyncAllOptions): SyncAllResult {
       const res = ensureSymlink(skill.sourceDir, linkTarget, { dryRun, now });
       skills.push({ name: skill.name, result: res });
     }
-
-    const mcp = syncAgentMcp(target, mcpCommand, mcpArgs, { dryRun, now });
 
     results.push({
       agent: target.id,

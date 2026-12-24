@@ -10,22 +10,7 @@ import {
   type SessionTurn,
   type UnifiedSession,
 } from './types.js';
-
-function walkJsonlFiles(dir: string, maxDepth = 4): string[] {
-  if (maxDepth < 0 || !fs.existsSync(dir)) {
-    return [];
-  }
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkJsonlFiles(full, maxDepth - 1));
-    } else if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-      results.push(full);
-    }
-  }
-  return results;
-}
+import { walkJsonlFiles } from './jsonl.js';
 
 function extractCodexText(content: unknown): string {
   if (typeof content === 'string') {
@@ -68,6 +53,9 @@ export function parseCodexJsonl(
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
+    // Large stream events and tool outputs never contribute to session turns.
+    if (/^\{"timestamp":"[^"]+","type":"event_msg",/.test(trimmed) ||
+        /^\{"timestamp":"[^"]+","type":"response_item","payload":\{"type":"(?:function_call_output|reasoning)",/.test(trimmed)) continue;
     let obj: Record<string, unknown>;
     try {
       obj = JSON.parse(trimmed) as Record<string, unknown>;
@@ -178,12 +166,16 @@ export const codexAdapter: LogAdapter = {
     return fs.existsSync(path.join(homeDir, '.codex', 'sessions'));
   },
   collect(options: CollectOptions): UnifiedSession[] {
+    return this.collectRange!(options, options.date);
+  },
+  collectRange(options, endDate) {
     const homeDir = options.homeDir ?? os.homedir();
     const root = path.join(homeDir, '.codex', 'sessions');
     if (!fs.existsSync(root)) {
       return [];
     }
     const bounds = getLocalDateBounds(options.date);
+    bounds.endMs = getLocalDateBounds(endDate).endMs;
     const files = walkJsonlFiles(root, 4);
     const sessions: UnifiedSession[] = [];
     for (const file of files) {

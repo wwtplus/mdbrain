@@ -10,22 +10,7 @@ import {
   type SessionTurn,
   type UnifiedSession,
 } from './types.js';
-
-function walkJsonlFiles(dir: string, maxDepth = 4): string[] {
-  if (maxDepth < 0 || !fs.existsSync(dir)) {
-    return [];
-  }
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkJsonlFiles(full, maxDepth - 1));
-    } else if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-      results.push(full);
-    }
-  }
-  return results;
-}
+import { walkJsonlFiles } from './jsonl.js';
 
 function extractClaudeMessageContent(
   content: unknown,
@@ -165,12 +150,16 @@ export const claudeCodeAdapter: LogAdapter = {
     return fs.existsSync(path.join(homeDir, '.claude', 'projects'));
   },
   collect(options: CollectOptions): UnifiedSession[] {
+    return this.collectRange!(options, options.date);
+  },
+  collectRange(options, endDate) {
     const homeDir = options.homeDir ?? os.homedir();
     const root = path.join(homeDir, '.claude', 'projects');
     if (!fs.existsSync(root)) {
       return [];
     }
     const bounds = getLocalDateBounds(options.date);
+    bounds.endMs = getLocalDateBounds(endDate).endMs;
     const files = walkJsonlFiles(root, 3);
     const sessions: UnifiedSession[] = [];
     for (const file of files) {

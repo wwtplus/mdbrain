@@ -6,7 +6,7 @@
   <title>mdbrain — One Local Markdown Brain for All Your AI Agents</title>
   <meta
     name="description"
-    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness — shared memory, daily digests, SQLite FTS5, and shared skills."
+    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, DeepSeek Harness, and WorkBuddy — shared memory, daily digests, SQLite FTS5, and shared skills."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,6 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
+  <link rel="alternate" type="text/markdown" href="./install.md" title="Installation guide" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -32,11 +33,11 @@
           </svg>
         </span>
         <span class="brand-name">mdbrain</span>
-        <span class="brand-ver">v0.2.2</span>
+        <span class="brand-ver">v0.2.3</span>
       </a>
       <div class="nav-links">
         <a href="#why" data-zh="产品介绍" data-en="Why">产品介绍</a>
-        <a href="#agents" data-zh="五端兼容" data-en="Agents">五端兼容</a>
+        <a href="#agents" data-zh="支持的助手" data-en="Agents">支持的助手</a>
         <a href="#architecture" data-zh="核心架构" data-en="Architecture">核心架构</a>
         <a href="#features" data-zh="设计哲学" data-en="Features">设计哲学</a>
         <a href="#quickstart" data-zh="快速上手" data-en="Quickstart">快速上手</a>
@@ -68,24 +69,57 @@
 
       <h1 class="hero-title reveal">
         <span data-zh="一份本地 Markdown，" data-en="One Local Markdown Brain">一份本地 Markdown，</span><br />
-        <span class="gradient-text" data-zh="打通你所有 AI Agent 的共享记忆" data-en="for All Your AI Coding Agents">打通你所有 AI Agent 的共享记忆</span>
+        <span class="gradient-text" data-zh="打通你所有 AI&nbsp;Agent 的共享记忆" data-en="for All Your AI Coding Agents">打通你所有 AI&nbsp;Agent 的共享记忆</span>
       </h1>
 
       <p
         class="hero-sub reveal"
-        data-zh="让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享本地记忆。用已登录的 CLI 或当前 Agent 写日报，无需另配 API Key。"
-        data-en="Share local memory across Claude Code, Codex, Antigravity, OpenCode, and DeepSeek Harness. Use your signed-in CLI or current agent for daily digests without another API key."
+        data-zh="让 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 和 WorkBuddy 共享本地记忆。用已登录的 CLI 或当前 Agent 写日报，无需另配 API Key。"
+        data-en="Share local memory across Claude Code, Codex, Antigravity, OpenCode, DeepSeek Harness, and WorkBuddy. Use your signed-in CLI or current agent for daily digests without another API key."
       >
-        让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享本地记忆。用已登录的 CLI 或当前 Agent 写日报，无需另配 API Key。
+        让 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 和 WorkBuddy 共享本地记忆。用已登录的 CLI 或当前 Agent 写日报，无需另配 API Key。
       </p>
 
-      <div class="hero-actions reveal">
-        <div class="cmd-pill">
-          <span class="cmd-prompt">$</span>
-          <code>npm i -g mdbrain-cli &amp;&amp; mdbrain init</code>
-          <button class="copy-btn" data-copy="npm i -g mdbrain-cli && mdbrain init" type="button" data-zh="复制" data-en="Copy">复制</button>
+      <div class="install-picker reveal" id="install">
+        <div class="install-actions">
+          <button type="button" class="install-primary" id="copy-install" data-copy="">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+            <span data-copy-label aria-live="polite" data-zh="复制 AI 安装提示词" data-en="Copy AI install prompt">复制 AI 安装提示词</span>
+          </button>
+          <button type="button" aria-expanded="false" aria-controls="manual-install">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+            <span data-zh="手动安装" data-en="Terminal">手动安装</span>
+          </button>
+          <button type="button" aria-expanded="false" aria-controls="script-install">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+            <span data-zh="自动化脚本" data-en="Scripts">自动化脚本</span>
+          </button>
         </div>
-        <a class="btn-outline" href="#quickstart" data-zh="快速上手 →" data-en="Quickstart →">快速上手 →</a>
+        <div class="install-help">
+          <span data-zh="复制后发给能操作终端的 AI 助手" data-en="Paste into an AI assistant with terminal access">复制后发给能操作终端的 AI 助手</span>
+          <button type="button" aria-expanded="false" aria-controls="ai-install">
+            <span data-zh="查看提示词" data-en="View prompt">查看提示词</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+          </button>
+        </div>
+        <div id="ai-install" class="install-panel" hidden>
+          <p id="install-prompt" data-zh="请按 https://wwtplus.github.io/mdbrain/install.md 帮我安装 mdbrain。先检查环境，向我确认接入的助手、整理方式和定时计划，再配置并验证结果。" data-en="Follow https://wwtplus.github.io/mdbrain/install.md to install mdbrain. Check my environment, confirm the clients, digest method and schedule with me, then configure and verify the result.">请按 https://wwtplus.github.io/mdbrain/install.md 帮我安装 mdbrain。先检查环境，向我确认接入的助手、整理方式和定时计划，再配置并验证结果。</p>
+          <div class="install-caption"><a href="./install.md" data-zh="阅读安装指南" data-en="Read the guide">阅读安装指南</a></div>
+        </div>
+        <div id="manual-install" class="install-panel" hidden>
+          <div class="install-line">
+            <code>npm install -g mdbrain-cli &amp;&amp; mdbrain setup</code>
+            <button type="button" class="copy-btn" data-copy="npm install -g mdbrain-cli &amp;&amp; mdbrain setup" data-zh="复制命令" data-en="Copy command">复制命令</button>
+          </div>
+          <div class="install-caption"><span data-zh="需要 Node.js 20+。在终端查看并确认推荐配置。" data-en="Requires Node.js 20+. Review the plan in your terminal.">需要 Node.js 20+。在终端查看并确认推荐配置。</span> <a href="#quickstart" data-zh="分步安装" data-en="Step by step">分步安装</a></div>
+        </div>
+        <div id="script-install" class="install-panel" hidden>
+          <div class="install-line">
+            <code>mdbrain doctor --json &amp;&amp; mdbrain setup --dry-run --json</code>
+            <button type="button" class="copy-btn" data-copy="mdbrain doctor --json &amp;&amp; mdbrain setup --dry-run --json" data-zh="复制检查命令" data-en="Copy checks">复制检查命令</button>
+          </div>
+          <div class="install-caption"><span data-zh="安装 CLI 后先预览，确认参数再加 --yes 执行。" data-en="After installing the CLI, review the plan before applying it with --yes.">安装 CLI 后先预览，确认参数再加 --yes 执行。</span> <a href="./commands.html#setup" data-zh="查看参数" data-en="View options">查看参数</a></div>
+        </div>
       </div>
 
       <!-- Interactive Terminal -->
@@ -112,7 +146,7 @@
       <!-- Metrics Bar -->
       <div class="metrics-bar reveal">
         <div class="metric-item">
-          <div class="metric-val">5 <span class="metric-unit" data-zh="款" data-en="Agents">款</span></div>
+          <div class="metric-val">6 <span class="metric-unit" data-zh="款" data-en="Agents">款</span></div>
           <div class="metric-label" data-zh="支持的 AI 助手" data-en="Supported integrations">支持的 AI 助手</div>
         </div>
         <div class="metric-item">
@@ -156,7 +190,7 @@
               <div class="pain-num">02</div>
               <div class="pain-body">
                 <strong data-zh="第二天忘了昨天干了啥" data-en="No cross-tool daily recall">第二天忘了昨天干了啥</strong>
-                <span data-zh="会话记录散落在 5 个工具各自目录里，无法一键回顾昨天进度和未完待办。" data-en="Chat logs scatter across 5 different tools — impossible to review yesterday's progress in one place.">会话记录散落在 5 个工具各自目录里，无法一键回顾昨天进度和未完待办。</span>
+                <span data-zh="会话记录分散在各个工具里，回顾昨天的进度要来回翻找。" data-en="Reviewing yesterday’s work means searching through separate chat histories.">会话记录分散在各个工具里，回顾昨天的进度要来回翻找。</span>
               </div>
             </div>
             <div class="pain-item">
@@ -191,11 +225,11 @@
       </div>
     </section>
 
-    <!-- 5 Agents -->
+    <!-- 6 Agents -->
     <section id="agents" class="section container">
       <div class="section-head reveal">
         <span class="section-kicker" data-zh="MULTI-AGENT SYNC" data-en="MULTI-AGENT SYNC">MULTI-AGENT SYNC</span>
-        <h2 data-zh="支持这五款 AI 助手" data-en="Works with five AI assistants">支持这五款 AI 助手</h2>
+        <h2 data-zh="支持六款 AI 助手" data-en="Works with six AI assistants">支持六款 AI 助手</h2>
         <p data-zh="运行 mdbrain sync 时会检测本机客户端，修改已有配置前会自动备份。" data-en="Run mdbrain sync to detect installed clients and back up existing settings before changing them.">运行 mdbrain sync 时会检测本机客户端，修改已有配置前会自动备份。</p>
       </div>
 
@@ -265,15 +299,23 @@
           </ul>
         </div>
 
-        <div class="agent-card agent-card-more reveal">
+        <div class="agent-card spotlight reveal" id="workbuddy">
           <div class="agent-top">
-            <span class="agent-dot dot-dim"></span>
-            <span class="agent-name" data-zh="更多 Agent 持续接入" data-en="More Agents Coming">更多 Agent 持续接入</span>
-            <span class="agent-tag">Plugin</span>
+            <span class="agent-dot dot-teal"></span>
+            <span class="agent-name">WorkBuddy</span>
+            <span class="agent-tag">JSON</span>
           </div>
-          <p class="agent-more-desc" data-zh="希望支持其他工具？欢迎在 GitHub 上提交 Issue 或 PR。" data-en="Want to connect another tool? Open an issue or pull request on GitHub.">希望支持其他工具？欢迎在 GitHub 上提交 Issue 或 PR。</p>
+          <ul class="agent-paths">
+            <li><span>Rule</span><code>~/.workbuddy/rules/mdbrain.md</code></li>
+            <li><span>MCP</span><code>~/.workbuddy/mcp.json</code></li>
+            <li><span>Logs</span><code>projects/**/*.jsonl</code></li>
+          </ul>
         </div>
       </div>
+      <p class="agent-setup">
+        <span data-zh="首次接入 WorkBuddy 时，同步后重启桌面端，在「自定义连接器」中信任 mdbrain，再新建会话。" data-en="After syncing, restart WorkBuddy, trust mdbrain under Custom connectors and start a new chat.">首次接入 WorkBuddy 时，同步后重启桌面端，在「自定义连接器」中信任 mdbrain，再新建会话。</span>
+        <a href="./commands.html#sync" data-zh="查看接入命令" data-en="View sync commands">查看接入命令</a>
+      </p>
     </section>
 
     <!-- Architecture -->
@@ -406,8 +448,8 @@
                 <path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 6-6"/>
               </svg>
             </div>
-            <h3 data-zh="查看运行记录和 Token 用量" data-en="Review activity and token usage">查看运行记录和 Token 用量</h3>
-            <p data-zh="运行 mdbrain logs --stats，查看摘要和 MCP 调用统计。只有模型返回用量时才会统计相应的 Token。" data-en="Run mdbrain logs --stats for digest and MCP activity. Token counts are included when the model reports them.">运行 mdbrain logs --stats，查看摘要和 MCP 调用统计。只有模型返回用量时才会统计相应的 Token。</p>
+            <h3 data-zh="日报整理到哪了？" data-en="When did your last digest run?">日报整理到哪了？</h3>
+            <p data-zh="用 mdbrain status 查看最近成功时间、待整理记录、模型状态和 Token 用量。定时整理连续失败或积压时，桌面会收到提醒。" data-en="Run mdbrain status to see the last successful digest, pending work, model health and token usage. Desktop alerts flag repeated failures or a backlog in scheduled digests.">用 mdbrain status 查看最近成功时间、待整理记录、模型状态和 Token 用量。定时整理连续失败或积压时，桌面会收到提醒。</p>
           </div>
           <div class="mini-stats">
             <div class="stat-row">
@@ -504,7 +546,7 @@ mdbrain init</code></pre>
             >复制</button>
           </div>
           <h3 data-zh="接入本机的 AI 助手" data-en="Connect your AI assistants">接入本机的 AI 助手</h3>
-          <p data-zh="同步共享规则、技能和 MCP 配置，查看接入状态。同步后请重启已打开的客户端。" data-en="Sync rules, skills and MCP settings, then check which assistants are connected. Restart any open clients.">同步共享规则、技能和 MCP 配置，查看接入状态。同步后请重启已打开的客户端。</p>
+          <p data-zh="同步规则、技能和 MCP 配置。重启客户端，在 WorkBuddy 中信任 mdbrain，再检查连接状态。" data-en="Sync rules, skills and MCP settings. Restart your clients, trust mdbrain in WorkBuddy, then check the connection status.">同步规则、技能和 MCP 配置。重启客户端，在 WorkBuddy 中信任 mdbrain，再检查连接状态。</p>
           <pre><code>mdbrain sync
 mdbrain status</code></pre>
         </div>
@@ -540,7 +582,8 @@ mdbrain status</code></pre>
           <h3 data-zh="定时生成日报（可选）" data-en="Schedule daily digests (optional)">定时生成日报（可选）</h3>
           <p data-zh="在 macOS 或 Linux 上启用后，默认每天 22:30 检查今天和昨天的记录。有新内容时更新对应日期的日报。" data-en="On macOS or Linux, the job checks today’s and yesterday’s records at 22:30 by default and updates each digest when it finds new activity.">在 macOS 或 Linux 上启用后，默认每天 22:30 检查今天和昨天的记录。有新内容时更新对应日期的日报。</p>
           <pre><code>mdbrain schedule install --digest-only</code></pre>
-          <p data-zh="「当前 Agent」模式只支持在对话中手动生成日报，请跳过这一步。" data-en="Skip this step in Current Agent mode. Digests in this mode require a request in chat.">「当前 Agent」模式只支持在对话中手动生成日报，请跳过这一步。</p>
+          <p data-zh="选择「当前 Agent」时跳过上方命令。使用 WorkBuddy 时，可以在桌面端设置本地定时任务。" data-en="Skip the command above in Current Agent mode. WorkBuddy users can schedule a local task in the desktop app.">选择「当前 Agent」时跳过上方命令。使用 WorkBuddy 时，可以在桌面端设置本地定时任务。</p>
+          <a class="workbuddy-guide" href="./commands.html#schedule-workbuddy" data-zh="获取 WorkBuddy 任务提示词" data-en="Get the WorkBuddy task prompt">获取 WorkBuddy 任务提示词</a>
         </div>
       </div>
       <aside class="privacy-note">

@@ -3,7 +3,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { MemoryIndexDb, openMemoryIndex } from '../core/index-db.js';
-import { appendLogEvent } from '../core/logger.js';
+import { clientId, trackConnection } from '../core/mcp-clients.js';
+import { appendLogEvent as logEvent } from '../core/logger.js';
 import { updateCoreMemoryMap } from '../core/memory-map.js';
 import { readMemoryFile, writeMemoryFile } from '../core/vault.js';
 import { loadVaultConfig } from '../core/config.js';
@@ -25,6 +26,12 @@ export function createMdbrainMcpServer(vaultPath: string, options?: { homeDir?: 
     name: 'mdbrain',
     version: VERSION,
   });
+
+  const appendLogEvent: typeof logEvent = (root, event) => {
+    logEvent(root, { ...event, details: {
+      ...event.details, client: clientId(server.server.getClientVersion()?.name),
+    } });
+  };
 
   server.tool(
     'search_memory',
@@ -51,7 +58,6 @@ export function createMdbrainMcpServer(vaultPath: string, options?: { homeDir?: 
           durationMs: Date.now() - startedAt,
           details: {
             tool: 'search_memory',
-            query: query.slice(0, 120),
             ...(type ? { filterType: type } : {}),
             ...(project ? { project } : {}),
             hitCount: hits.length,
@@ -72,7 +78,7 @@ export function createMdbrainMcpServer(vaultPath: string, options?: { homeDir?: 
           status: 'error',
           trigger: 'mcp',
           durationMs: Date.now() - startedAt,
-          details: { tool: 'search_memory', query: query.slice(0, 120) },
+          details: { tool: 'search_memory' },
           error: msg,
         });
         return {
@@ -341,6 +347,13 @@ export async function startStdioMcpServer(vaultPath: string): Promise<void> {
   const ctx = createMdbrainMcpServer(vaultPath);
   const transport = new StdioServerTransport();
 
+  let stop: (() => void) | undefined;
+  ctx.server.server.oninitialized = () => {
+    stop?.();
+    stop = trackConnection(vaultPath, ctx.server.server.getClientVersion()?.name);
+  };
+  ctx.server.server.onclose = () => stop?.();
+  process.once('exit', () => stop?.());
   const cleanup = () => {
     try {
       ctx.indexDb.close();

@@ -23,11 +23,13 @@ export interface MdbrainConfig {
     antigravity: boolean;
     opencode: boolean;
     deepseekHarness: boolean;
+    workbuddy?: boolean;
   };
   llm?: LlmConfig;
   digest?: {
     mode?: CliProvider | 'agent' | 'offline';
     gitRepos?: string[];
+    notifications?: boolean;
   };
 }
 
@@ -137,6 +139,7 @@ export function createDefaultConfig(vaultPath: string): MdbrainConfig {
       antigravity: true,
       opencode: true,
       deepseekHarness: true,
+      workbuddy: true,
     },
   };
 }
@@ -175,6 +178,7 @@ export function loadVaultConfig(vaultPath: string): MdbrainConfig {
         antigravity: parsed.agents?.antigravity ?? defaults.agents.antigravity,
         opencode: parsed.agents?.opencode ?? defaults.agents.opencode,
         deepseekHarness: parsed.agents?.deepseekHarness ?? defaults.agents.deepseekHarness,
+        workbuddy: parsed.agents?.workbuddy ?? defaults.agents.workbuddy,
       },
       llm: parsed.llm,
       digest: parsed.digest,

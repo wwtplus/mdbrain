@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { appendLogEvent } from '../../core/logger.js';
+import { checkDigestAlerts } from '../../core/digest-alerts.js';
 import type { Command } from 'commander';
 import { loadVaultConfig, resolveVaultPath } from '../../core/config.js';
 import { formatDateYmd } from '../../core/vault.js';
@@ -39,57 +42,73 @@ export function registerDigestCommand(program: Command): void {
         const idleMinutes = Math.max(0, Number(opts.idleMinutes ?? 0) || 0);
         const dates = resolveDateRange(endDate, lookbackDays);
 
-        for (const targetDate of dates) {
-          const result = await runDigest({
-            vaultPath,
-            date: targetDate,
-            dryRun: Boolean(opts.dryRun),
-            force: Boolean(opts.force),
-            noLlm: opts.llm === false,
-            idleMinutes,
-            trigger: opts.trigger === 'schedule' ? 'schedule' : 'manual',
-            gitRepos: opts.repo,
-          });
+        const runId = randomUUID();
+        const trigger = opts.trigger === 'schedule' ? 'schedule' : 'manual';
+        let date = endDate;
+        try {
+          for (const targetDate of dates) {
+            date = targetDate;
+            const result = await runDigest({
+              vaultPath,
+              date: targetDate,
+              dryRun: Boolean(opts.dryRun),
+              force: Boolean(opts.force),
+              noLlm: opts.llm === false,
+              idleMinutes,
+              trigger, runId,
+              gitRepos: opts.repo,
+            });
 
-          for (const w of result.warnings) {
-            console.warn(`[warn] ${w}`);
-          }
+            for (const w of result.warnings) {
+              console.warn(`[warn] ${w}`);
+            }
 
-          if (result.skipped) {
-            const activeNote =
-              result.skippedActiveSessions > 0
-                ? `, deferred active: ${result.skippedActiveSessions}`
-                : '';
+            if (result.skipped) {
+              const activeNote =
+                result.skippedActiveSessions > 0
+                  ? `, deferred active: ${result.skippedActiveSessions}`
+                  : '';
+              console.log(
+                `No new idle sessions for ${result.date} (checked: ${result.sourcesChecked.join(', ') || 'none'}, total found: ${result.totalSessionsFound}${activeNote}).`,
+              );
+              continue;
+            }
+
+            const pct = Math.round(result.compressionRatio * 100);
             console.log(
-              `No new idle sessions for ${result.date} (checked: ${result.sourcesChecked.join(', ') || 'none'}, total found: ${result.totalSessionsFound}${activeNote}).`,
+              `${result.dryRun ? '[DRY RUN] ' : ''}Digest for ${result.date} — ${result.newOrUpdatedSessions} session(s) from [${result.sourcesChecked.join(', ')}]`,
             );
-            continue;
-          }
-
-          const pct = Math.round(result.compressionRatio * 100);
-          console.log(
-            `${result.dryRun ? '[DRY RUN] ' : ''}Digest for ${result.date} — ${result.newOrUpdatedSessions} session(s) from [${result.sourcesChecked.join(', ')}]`,
-          );
-          console.log(
-            `  Dehydration: ${result.rawChars} -> ${result.dehydratedChars} chars (${pct}% reduced), redactions: ${result.redactionCount}`,
-          );
-
-          if (result.dryRun) {
-            console.log('\n--- Dehydrated & Redacted Preview ---\n');
-            console.log(result.previewText);
-            continue;
-          }
-
-          console.log(
-            `  Mode: ${result.usedLlm ? `LLM (${result.llmProvider})` : 'local offline fallback'}`,
-          );
-          if (result.usage) {
-            const r = result.usage.reasoningTokens ? ` (reasoning: ${result.usage.reasoningTokens})` : '';
             console.log(
-              `  Tokens: in=${result.usage.inputTokens}, out=${result.usage.outputTokens}${r}, total=${result.usage.totalTokens} | ${(result.durationMs / 1000).toFixed(1)}s`,
+              `  Dehydration: ${result.rawChars} -> ${result.dehydratedChars} chars (${pct}% reduced), redactions: ${result.redactionCount}`,
             );
+
+            if (result.dryRun) {
+              console.log('\n--- Dehydrated & Redacted Preview ---\n');
+              console.log(result.previewText);
+              continue;
+            }
+
+            console.log(
+              `  Mode: ${result.usedLlm ? `LLM (${result.llmProvider})` : result.failure ? 'local preview (retry pending)' : 'local offline fallback'}`,
+            );
+            if (result.usage) {
+              const r = result.usage.reasoningTokens ? ` (reasoning: ${result.usage.reasoningTokens})` : '';
+              console.log(
+                `  Tokens: in=${result.usage.inputTokens}, out=${result.usage.outputTokens}${r}, total=${result.usage.totalTokens} | ${(result.durationMs / 1000).toFixed(1)}s`,
+              );
+            }
+            console.log(`  Written: ${result.dailyPath}`);
           }
-          console.log(`  Written: ${result.dailyPath}`);
+        } catch (err) {
+          if (!opts.dryRun && opts.llm !== false && loadVaultConfig(vaultPath).digest?.mode !== 'agent') {
+            appendLogEvent(vaultPath, { type: 'digest', trigger, status: 'error', details: { date, runId } });
+          }
+          throw err;
+        } finally {
+          const interactive = Boolean(process.stdout.isTTY && process.stderr.isTTY);
+          if (!opts.dryRun && opts.llm !== false && (trigger === 'schedule' || interactive)) {
+            checkDigestAlerts(vaultPath, interactive);
+          }
         }
       },
     );

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { collectAllSessions } from '../adapters/registry.js';
+import { collectAllSessions, getDefaultAdapters } from '../adapters/registry.js';
 import type { LogAdapter, LogSourceId, UnifiedSession } from '../adapters/types.js';
 import { getInternalDir, loadVaultConfig } from '../core/config.js';
 import { openMemoryIndex } from '../core/index-db.js';
@@ -12,6 +12,7 @@ import { DIGEST_SYSTEM_PROMPT } from '../templates/digest-prompt.js';
 import { dehydrateSessions, type DehydrateBatchResult, type DehydratedSession } from './dehydrate.js';
 import { generateWithLlm, type LlmConfig } from './llm.js';
 import { DIGEST_MARKER, runCli } from './cli-provider.js';
+import { classifyFailure, modelIdentity } from './model-health.js';
 import { redactSensitiveText } from './redact.js';
 
 export interface DigestState {
@@ -27,6 +28,7 @@ export interface RunDigestOptions {
   force?: boolean;
   noLlm?: boolean;
   trigger?: EventTrigger;
+  runId?: string;
   idleMinutes?: number;
   nowMs?: number;
   gitRepos?: string[];
@@ -42,6 +44,7 @@ export interface RunDigestResult {
   dryRun: boolean;
   skipped: boolean;
   usedLlm: boolean;
+  failure?: ReturnType<typeof classifyFailure>;
   llmProvider?: string;
   usage?: TokenUsage;
   durationMs: number;
@@ -215,7 +218,9 @@ function scanDigest(options: RunDigestOptions, agentBatch = false) {
   const collected = collectAllSessions({
     date,
     homeDir: options.homeDir,
-    adapters: options.adapters,
+    adapters: options.adapters ?? (config.agents.workbuddy === false
+      ? getDefaultAdapters().filter((adapter) => adapter.id !== 'workbuddy')
+      : undefined),
     gitRepos,
   });
 
@@ -255,7 +260,7 @@ function scanDigest(options: RunDigestOptions, agentBatch = false) {
     compressionRatio: batch.compressionRatio, redactionCount: batch.redactionCount,
     warnings: collected.warnings, previewText: batch.combinedText, digestMarkdown: '',
   };
-  return { vaultPath, startedAt, trigger, force, prevMarks, batch, marks, result, hasMore, mode };
+  return { vaultPath, startedAt, trigger, runId: options.runId, force, prevMarks, batch, marks, result, hasMore, mode };
 }
 
 type DigestScan = ReturnType<typeof scanDigest>;
@@ -296,7 +301,7 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
       type: 'digest', trigger, status: result.warnings.length ? 'warn' : 'skipped',
       durationMs: result.durationMs, warnings: result.warnings,
       details: {
-        date: result.date, sources: result.sourcesChecked, sessionsFound: result.totalSessionsFound,
+        date: result.date, runId: scan.runId, sources: result.sourcesChecked, sessionsFound: result.totalSessionsFound,
         sessionsProcessed: 0, skippedActiveSessions: result.skippedActiveSessions,
       },
     });
@@ -328,8 +333,10 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
       }
       result.usedLlm = true;
     } catch (err) {
+      result.failure = classifyFailure(err);
+      const reason = err instanceof Error && err.message === 'Empty LLM response' ? err.message : result.failure;
       result.warnings.push(
-        `LLM digest failed (${err instanceof Error ? err.message : String(err)}). Saving a local preview. Will retry on the next scan of this date.`,
+        `LLM digest failed (${reason}). Saving a local preview. Will retry on the next scan of this date.`,
       );
     }
   }
@@ -338,10 +345,10 @@ export async function runDigest(options: RunDigestOptions): Promise<RunDigestRes
   if (!result.usedLlm) {
     result.digestMarkdown = retryPending ? buildRetryPreview(batch) : buildLocalFallbackDigest(result.date, batch);
   }
-  return persistDigest(scan, retryPending);
+  return persistDigest(scan, retryPending, useModel ? modelIdentity(mode, llm) : undefined);
 }
 
-function persistDigest(scan: DigestScan, retryPending: boolean): RunDigestResult {
+function persistDigest(scan: DigestScan, retryPending: boolean, identity?: ReturnType<typeof modelIdentity>): RunDigestResult {
   const { startedAt, vaultPath, trigger, result, prevMarks, marks, force, batch } = scan;
   const { date, dailyPath, digestMarkdown, warnings, usedLlm, usage, llmProvider } = result;
   const state = loadDigestState(vaultPath);
@@ -393,7 +400,7 @@ function persistDigest(scan: DigestScan, retryPending: boolean): RunDigestResult
     trigger,
     durationMs,
     details: {
-      date,
+      date, runId: scan.runId, ...identity, failure: result.failure,
       sources: result.sourcesChecked,
       sessionsFound: result.totalSessionsFound,
       sessionsProcessed: result.newOrUpdatedSessions,

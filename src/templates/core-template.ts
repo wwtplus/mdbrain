@@ -1,6 +1,6 @@
 export const CORE_MD_TEMPLATE = `# CORE — Personal AI Memory & Rules
 
-> Managed by \`mdbrain\`. Keep this file concise (< 200 lines) so it stays lightweight across Claude Code, Codex, Antigravity, and OpenCode.
+> Managed by \`mdbrain\`. Keep this file concise (< 200 lines) so it stays lightweight across Claude Code, Codex, Antigravity, OpenCode, DeepSeek Harness, and WorkBuddy.
 
 ## 1. Profile & Preferences
 - **Language**: Respond in Chinese (简体中文) by default; keep code, identifiers, and technical terms accurate.

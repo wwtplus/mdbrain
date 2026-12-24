@@ -34,7 +34,8 @@ export function registerUpdateCommand(program: Command) {
 
   program.hook('postAction', async (_, command) => {
     const opts = command.opts();
-    if (process.exitCode || process.env.CI || ['init', 'mcp', 'update'].includes(command.name()) ||
+    if (process.exitCode || process.env.CI || ['init', 'doctor', 'setup', 'mcp', 'update', 'workbuddy'].includes(command.name()) ||
+        (command.name() === 'status' && command.parent === program) ||
         opts.json || opts.dryRun || opts.llm === false) return;
     const scheduled = command.name() === 'digest' && opts.trigger === 'schedule';
     if (!scheduled && !(process.stdout.isTTY && process.stderr.isTTY)) return;

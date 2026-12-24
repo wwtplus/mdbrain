@@ -285,36 +285,103 @@ body {
   line-height: 1.7;
 }
 
-.hero-actions {
+.install-picker { margin: 0 auto 40px; max-width: 640px; }
+.install-picker button { cursor: pointer; font-family: inherit; }
+.install-picker svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.install-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.install-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 19px;
+  min-height: 46px;
+  color: var(--text);
+  background: #11161d;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color .15s, border-color .15s;
+}
+.install-actions button:hover, .install-actions button[aria-expanded="true"] {
+  background: #1a222b;
+  border-color: #536171;
+}
+.install-actions .install-primary {
+  min-width: 198px;
+  background: #56deb0;
+  color: #06271e;
+  border-color: transparent;
+}
+html:lang(en) .install-primary { min-width: 224px; }
+.install-actions .install-primary:hover { background: #77e8c3; border-color: transparent; }
+.install-help, .install-caption { color: var(--muted); font-size: 13px; }
+.install-help {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 48px;
+  gap: 0 12px;
+  margin-top: 10px;
 }
-
-.cmd-pill {
+.install-help button {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  background: rgba(13, 17, 26, 0.9);
+  gap: 3px;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  color: #c3ccd8;
+}
+.install-help svg { width: 14px; height: 14px; }
+.install-help button:hover, .install-caption a { color: var(--emerald); }
+.install-help button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.install-panel {
+  margin-top: 14px;
+  padding: 16px 18px;
+  text-align: left;
   border: 1px solid var(--border-strong);
-  border-radius: 11px;
-  padding: 8px 10px 8px 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: var(--surface-solid);
 }
-
-.cmd-prompt {
-  font-family: var(--mono);
-  color: var(--dim);
-  user-select: none;
+.install-caption { margin-top: 10px; }
+.install-caption a { text-underline-offset: 3px; }
+.install-line { display: flex; align-items: center; gap: 16px; }
+.install-panel p, .install-line code {
+  margin: 0;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
-
-.cmd-pill code {
-  font-family: var(--mono);
-  font-size: 13.5px;
-  color: var(--emerald);
+.install-line code { font: 13px/1.8 var(--mono); color: var(--emerald); }
+.install-line .copy-btn { flex-shrink: 0; padding: 8px 12px; }
+@media (max-width: 590px) {
+  .hero { padding: 44px 18px 40px; }
+  .hero .eyebrow { padding: 6px 10px; font-size: 11px; text-wrap: balance; }
+  .hero .eyebrow-dot { flex-shrink: 0; }
+  .hero-title { font-size: clamp(27px, 8.5vw, 36px); line-height: 1.2; text-wrap: balance; }
+  .hero-sub { font-size: 15px; margin-bottom: 24px; text-wrap: pretty; }
+  .install-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 360px; margin: auto; }
+  .install-actions .install-primary { grid-column: 1 / -1; }
+  .install-actions button { padding: 0 8px; gap: 6px; }
+  .install-line { align-items: stretch; flex-direction: column; gap: 12px; }
+  .install-help, .install-caption { font-size: 12px; }
 }
 
 .copy-btn {
@@ -692,7 +759,7 @@ body {
 /* Agents Grid */
 .agent-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 14px;
 }
 
@@ -719,19 +786,26 @@ body {
 .dot-blue { background: var(--blue); box-shadow: 0 0 10px rgba(96, 165, 250, 0.5); }
 .dot-purple { background: var(--purple); box-shadow: 0 0 10px rgba(167, 139, 250, 0.5); }
 .dot-cyan { background: var(--cyan); box-shadow: 0 0 10px rgba(34, 211, 238, 0.5); }
-.dot-dim { background: var(--dim); }
+.dot-teal { background: #5eead4; }
 
-.agent-card-more {
-  background: rgba(15, 19, 28, 0.35);
-  border: 1px dashed var(--border-strong);
-  border-radius: 14px;
+.agent-setup {
+  margin: 18px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
 }
 
-.agent-more-desc {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: var(--muted);
+.agent-setup a,
+.workbuddy-guide {
+  color: var(--emerald);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.workbuddy-guide {
+  display: inline-block;
+  margin-top: 8px;
 }
 
 .agent-name {

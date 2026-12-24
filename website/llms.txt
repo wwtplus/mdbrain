@@ -1,0 +1,15 @@
+# mdbrain
+
+> Local Markdown memory, SQLite FTS5 search and a stdio MCP server for AI assistants. No separate API key is required for local use.
+
+## Installation
+
+- [Agent installation guide](https://wwtplus.github.io/mdbrain/install.md): Check prerequisites, review a plan with the user, configure and verify the installation.
+- [Environment checks](https://wwtplus.github.io/mdbrain/commands.html#doctor): Read-only checks and recommendations.
+- [Setup options](https://wwtplus.github.io/mdbrain/commands.html#setup): Preview with --dry-run --json. Apply the approved options with --yes.
+- [Health report](https://wwtplus.github.io/mdbrain/commands.html#status): Verify client and digest state independently.
+
+## Reference
+
+- [CLI commands](https://wwtplus.github.io/mdbrain/commands.html)
+- [README](https://github.com/wwtplus/mdbrain/blob/main/README.md)

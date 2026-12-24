@@ -105,23 +105,34 @@ export async function runCli(
       const args = provider === 'codex' ? CODEX_FLAGS : AGY_FLAGS;
       const child = execFile(binary, args, {
         cwd, env: cliEnv(env), timeout: 120000, killSignal: 'SIGKILL', maxBuffer: 8 * 1024 * 1024,
-      }, (error, out) => error ? reject(error) : resolve(out));
+      }, (error, out, stderr) => {
+        if (!error) return resolve(out);
+        // Reduce diagnostics to known categories before leaving this boundary.
+        if (error.killed) return reject(new Error('timeout'));
+        if (/\b429\b|rate limit|quota exceeded/i.test(stderr)) return reject(new Error('rate limit'));
+        if (/\b40[13]\b|unauthorized|not logged in/i.test(stderr)) return reject(new Error('unauthorized'));
+        if (/ECONN|ENOTFOUND|network error/i.test(stderr)) return reject(new Error('network error'));
+        reject(new Error('CLI failed'));
+      });
       child.stdin?.on('error', () => { /* execFile handles early exits */ });
       child.stdin?.end(input + '\n');
     });
     const result = provider === 'codex' ? { text: stdout.trim() } : parseAgy(stdout);
     if (!result.text || result.text.includes(DIGEST_MARKER)) throw new Error('Invalid output');
     return result;
-  } catch {
-    // Some CLIs repeat the prompt in stderr or include account details in diagnostics.
-    throw new Error(provider + ' failed. Check CLI version, login, quota and permissions with mdbrain status --test.');
+  } catch (err) {
+    const reason = err instanceof Error && ['timeout', 'rate limit', 'unauthorized', 'network error',
+      'Invalid output', 'Missing result'].includes(err.message) ? err.message : 'CLI failed';
+    throw new Error(provider + ' failed (' + reason + '). Check the client with mdbrain status --test.');
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
   }
 }
 
-export async function testCli(provider: CliProvider, env = process.env): Promise<void> {
-  if ((await runCli(provider, TEST_PROMPT, env)).text !== 'MDBRAIN_OK') {
+export async function testCli(provider: CliProvider, env = process.env): Promise<TokenUsage | undefined> {
+  const result = await runCli(provider, TEST_PROMPT, env);
+  if (result.text !== 'MDBRAIN_OK') {
     throw new Error(provider + ' did not return the expected test response.');
   }
+  return result.usage;
 }

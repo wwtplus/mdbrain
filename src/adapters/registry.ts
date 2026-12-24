@@ -4,6 +4,7 @@ import { claudeCodeAdapter } from './claude-code.js';
 import { codexAdapter } from './codex.js';
 import { deepseekHarnessAdapter } from './deepseek-harness.js';
 import { gitAdapter } from './git.js';
+import { workbuddyAdapter } from './workbuddy.js';
 import { opencodeAdapter } from './opencode.js';
 import type { CollectOptions, LogAdapter, LogSourceId, UnifiedSession } from './types.js';
 
@@ -20,6 +21,7 @@ export function getDefaultAdapters(): LogAdapter[] {
     antigravityAdapter,
     opencodeAdapter,
     deepseekHarnessAdapter,
+    workbuddyAdapter,
   ];
 }
 

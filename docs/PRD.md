@@ -2,7 +2,7 @@
 
 ## 1. 背景与问题定义
 
-随着 AI Coding Agent 进入多工具并存阶段，开发者经常在同一天内交替使用 **Claude Code、Codex、Antigravity、OpenCode** 等本地 Agent，导致严重的上下文割裂：
+随着 AI Coding Agent 进入多工具并存阶段，开发者经常在同一天内交替使用 **Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness、WorkBuddy** 等本地 Agent，导致严重的上下文割裂：
 
 1. **跨工具记忆孤岛**：每个 Agent 有各自的规则文件（`CLAUDE.md`、`AGENTS.md` 等）与私有记忆，切换工具必须重新交代背景。
 2. **情景记忆断档**：第二天很难跨工具快速回答“我昨天做了什么、做到哪了、还有什么坑没填”。
@@ -60,13 +60,22 @@
 * 自动初始化 Git 仓库。已有 `.gitignore` 时保留用户规则并按需补齐 `.mdbrain/`，重复执行不重复写入。Git 已跟踪配置文件时，禁止向导保存明文密钥。
 * 重新初始化保留已有 `config.json`。JSON 无效时提示路径并停止，避免在错误信息中展示文件内容。修改已有配置前生成 `*.bak.<时间戳>` 备份。
 * 在交互式终端中可选引导配置每日摘要大模型（OpenAI 兼容 / Anthropic / Gemini / 本地 Ollama，自动以 `600` 权限写入 `.mdbrain/config.json`；传 `--yes` 可跳过进入非交互模式）。
-* 无密钥向导探测 Codex CLI、Antigravity CLI 的可执行性，提供当前 Agent、离线和已有模型选项。区分找到程序、能启动、登录状态与真实推理结果。用户同意数据范围和测试后才向 CLI 发送固定短消息，失败保留原配置。普通体检不生成内容，`status --test` 显式验证所选 CLI。
+* 无密钥向导探测 Codex CLI、Antigravity CLI 的可执行性，提供当前 Agent、离线和已有模型选项。区分找到程序、能启动、登录状态与真实推理结果。用户同意数据范围和测试后才向 CLI 发送固定短消息，失败保留原配置。普通体检不生成内容，`status --test` 显式验证所选 CLI 或模型接口。
+
+#### AI 助手安装与非交互验收
+
+* 官网默认展示可复制的安装提示词，提供手动终端和自动化脚本入口。`install.md` 描述环境检查、计划确认、应用、验收及旧版回退路径，`llms.txt` 提供稳定入口。
+* `doctor [--json]` 检查平台、Node、npm、Git、FTS5、知识库、六端客户端、订阅 CLI、已有模型、定时工具及更新能力。仅报告凭据可用性，不调用推理。Git 和特定模型均为可选依赖。
+* `setup` 根据已有设置和检测结果推荐方案。首次推荐顺序为已登录的 Codex、可运行的 agy、当前 Agent、离线。新库的 CLI/API 模式默认在可用且没有冲突的系统调度器上每 3 小时整理，空闲阈值 15 分钟。已有任务默认保留。当前 Agent 不创建系统任务。
+* `--dry-run` 可在知识库尚未创建时预览。只有交互确认或显式 `--yes` 后才测试模型并写入。JSON 和非交互命令缺少确认时返回预览及退出码 2。安装助手必须解释跨端数据范围、配额、客户端信任、备份和更新偏好。命令行不接受明文 API Key。
+* 验收区分客户端配置与在线连接、模型测试与正式日报、安装调度与实际执行。缺少证据的步骤列为待确认。失败不自动切换模型，重复安装不重置已有配置或重复创建任务。
 
 ### F2. 多 Agent 规则与技能软链接同步（`mdbrain sync`）
-* 自动探测本机已安装的 **Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness（`dsh`）** 配置路径：
-  * 将 `CORE.md` 安全链接（或按配置挂载）到各端全局规则入口（`~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md`、`~/.gemini/config/GEMINI.md`、`~/.config/opencode/AGENTS.md`、`~/.dsh/AGENTS.md`）；
-  * 将 `skills/` 下的正式技能同步/软链接至各端各自的全局 skills 目录（含 `~/.dsh/skills/`）。
+* 自动探测本机已安装的 **Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness（`dsh`）、WorkBuddy** 配置路径：
+  * 将 `CORE.md` 安全链接（或按配置挂载）到各端全局规则入口（`~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md`、`~/.gemini/config/GEMINI.md`、`~/.config/opencode/AGENTS.md`、`~/.dsh/AGENTS.md`、`~/.workbuddy/rules/mdbrain.md`）；
+  * 将 `skills/` 下的正式技能同步/软链接至各端各自的全局 skills 目录（含 `~/.dsh/skills/` 和 `~/.workbuddy/skills/`）。
 * 冲突保护：若目标位置已有用户原文件，自动备份后再提示合并或链接，绝不静默覆盖。
+* `sync --agent workbuddy` 检测桌面端的 `~/.workbuddy/`，独立于 CodeBuddy CLI。合并用户级 `mcp.json`，保留其他连接器和客户端偏好，支持预览和幂等同步。首次须在 WorkBuddy 内信任服务，`status` 将本地配置完成显示为 “已配置”，不推断信任或登录状态。
 
 ### F3. 本地轻量 MCP Server（`mdbrain mcp`）
 * 采用 `stdio` 传输协议，由各 Agent 按需拉起，零常驻端口占用。
@@ -76,7 +85,7 @@
   * `write_memory`：按规范结构创建或更新笔记（自动维护 YAML frontmatter 并增量刷新索引）；
   * `list_recent`：快速获取最近 N 天的 `daily/` 摘要或近期更新的记忆列表。
 * 仅在当前 Agent 模式开放两步摘要。用户请求整理后，`prepare_digest` 按完整会话分批返回脱敏材料，`commit_digest` 只提交该批次并刷新索引。拒绝重复、过期和进度冲突的提交。普通查询不采集会话。
-* 跨项目沙箱无阻：无论 Agent 在哪个代码仓库运行，均可无权限拦截地读写 `~/mdbrain/`。
+* 不同项目可接入同一知识库，访问受客户端信任设置和本机权限约束。
 * 在 `CORE.md` 中默认约定**按需检索**（不要求每轮必查），控制上下文 Token 消耗。
 
 ### F4. 每日会话日志脱水与摘要（`mdbrain digest`）
@@ -85,6 +94,8 @@
   * Codex 本地会话日志（JSONL）；
   * Antigravity 本地会话日志（JSONL）；
   * OpenCode 本地会话库（SQLite 只读查询）；
+  * DeepSeek Harness 本地会话（JSONL 或 Zstandard 压缩文件）；
+  * WorkBuddy 桌面端项目日志（JSONL）。只采集用户提问和已完成的助手文本，排除上下文注入、推理、工具结果及日报生成轮次。知识库设置 `agents.workbuddy=false` 后跳过同步与采集，保留已有文件。
   * 可选：配置的工作区 `git log`（当日提交摘要）。
 * **本地脱水预处理（0 Token）**：
   * 自动剥离大段工具原始输出（如 `read_file` 源码块、超长构建日志、base64 内容）；
@@ -94,7 +105,7 @@
   * 每条摘要附带溯源标签（如 `[Claude Code | project-a | 14:30]`），便于极少数情况下回查原日志；
   * 支持同一天内多次增量运行（幂等更新，不重复堆砌）；
   * 模型异常或空响应时保留待重试预览，下次扫描该日期时重试。成功后替换预览并保留手工备注。主动离线和未配置模型的摘要正常标记完成。
-  * 复用用户本机已登录的官方 CLI，禁止代管订阅凭据、自动切换服务或将摘要自身当成新工作。仅有新增内容才发起请求。当前 Agent 模式不自动运行推理。
+  * 复用用户本机已登录的官方 CLI，禁止代管订阅凭据、自动切换服务或将摘要自身当成新工作。仅有新增内容才发起请求。当前 Agent 模式由客户端请求摘要，mdbrain 不主动启动模型。
 
 ### F5. 每周记忆整理（规划中，`mdbrain consolidate`）
 * 扫描过去 7 天（可配置）的 `daily/` 摘要与现有 `projects/`、`CORE.md`：
@@ -112,15 +123,23 @@
   * 默认配置每日晚间自动执行 `mdbrain digest`（可选白天每 2～3 小时增量执行）；
   * 当前 CLI 默认只安装摘要任务。两端均支持 `--digest-only`，周度整理任务留待 Phase 3。
 * 提供 `schedule install` / `status` / `uninstall` 一键管理。
+* `schedule workbuddy` 在当前 Agent 模式下输出本地定时任务提示词，支持无新增时跳过和多批次提交。工作区、权限、执行时间和任务生命周期由用户在 WorkBuddy 内管理。禁止自动写入 WorkBuddy 任务库或读取账号凭据。
 
 ### F8. 本地运行日志、Token 账单与 MCP 审计（`mdbrain logs`）
 * **全生命周期事件记录**：统一记录 4 类本地事件（按月分片存储于 `.mdbrain/logs/events-YYYY-MM.jsonl`，不入 Git）：
   1. **提炼流水线**（`digest` / `consolidate`）：触发来源（手动/定时）、日期、扫描端、命中会话数、脱水前后字符数与压缩率、脱敏拦截次数、调用 `provider/model`、Token 消耗明细（输入 / 输出 / 思考 / 缓存 / 总计）、耗时、产物路径及降级原因；
-  2. **MCP 读写审计**（`mcp`）：工具名（`search_memory` / `read_memory` / `write_memory` / `list_recent`）、关键参数摘要（如 `query` / `path` / `mode`）、命中数或写入字节数、耗时与执行状态；
+  2. **MCP 读写审计**（`mcp`）：工具名（`search_memory` / `read_memory` / `write_memory` / `list_recent`）、可识别的客户端和操作元数据（如 `path` / `mode`），不再记录搜索词、命中数或写入字节数、耗时与执行状态；
   3. **同步与维护变更**（`sync` / `reindex` / `skill` / `schedule`）：涉及 Agent、软链接与配置备份路径（`*.bak.*`）、索引变更统计与技能审核记录；
   4. **告警与异常**：集中记录解析失败、LLM 报错或超时等，便于排查定时任务静默失败。
 * **隐私与体积约束**：日志中**严禁记录** API Key、原始会话正文与笔记正文；按月分片且支持保留周期清理（默认保留最近 6 个月）。
-* **CLI 查询与统计面板**：提供 `mdbrain logs`（支持 `--type`、`--month`、`--errors`、`--stats`、`--limit`、`--json`），一键查看时间线、按模型分组的 Token 消耗账单、累计脱水率与 MCP 命中率；提供 `mdbrain status` 一键体检（汇总 Vault 文档数、四端 Agent 规则与 MCP 接入状态、LLM 配置与定时任务状态）。
+* **CLI 查询与统计面板**：提供 `mdbrain logs`（支持 `--type`、`--month`、`--errors`、`--stats`、`--limit`、`--json`），一键查看时间线、按模型分组的 Token 消耗账单、累计脱水率与 MCP 命中率；提供 `mdbrain status` 一键体检（汇总 Vault 文档数、六端 Agent 规则与 MCP 接入状态、LLM 配置与定时任务状态）。
+
+#### 日报健康检查与提醒
+
+* [x] `status` 首屏分列最近扫描、最近成功写入、等待整理、活跃会话、连续失败和预计调度。待重试预览不计入成功。空扫描和主动使用本地摘要不判为模型故障。
+* [x] 默认近 7 个自然日，`--days` 接受 1 至 30。按客户端展示会话数、最后活动、同步与实时连接、MCP 调用次数。搜索命中率仅统计返回命中数的成功查询。显示知识库容量、索引状态及今日、本月、累计 Token。保留 `--path` 和 `--json`，`--verbose` 补充明细。
+* [x] 普通检查不调用模型。近 24 小时同配置的实际结果与本地凭据状态共同决定模型提示。`--test` 显式发送固定短消息，校验响应并记录耗时和可用用量。失败返回非零退出码，提示授权、额度、网络、超时或响应异常。离线与当前 Agent 不请求推理。
+* [x] 仅对本库已配置模型的系统定时整理发出提醒。近 7 天有可处理记录，且连续 3 轮失败、积压至少 24 小时或超出两个调度周期及宽限时间时，优先发送系统通知，失败后由终端补报。按库、问题和本地日期去重。成功写入且积压清零后提示恢复。可设置 `digest.notifications=false` 关闭。仅在整理结束或交互式命令执行时检查，无常驻进程。
 
 ### F9. 自动更新与版本提醒
 
@@ -165,7 +184,7 @@
 | **Token 成本** | `CORE.md` < 200 行；MCP 工具定义总计 < 2,000 tokens；单篇笔记建议 500～1,500 字；日志脱水压缩率 ≥ 80%；摘要/整理默认适配轻量低价模型（BYOK / Ollama）。 |
 | **隐私与安全** | 100% 本地存储；发送给摘要模型前必须经过本地脱敏过滤器；支持完全离线模式（搭配本地 Ollama）。 |
 | **可靠性与无锁死** | SQLite 索引损坏时可随时执行 `mdbrain reindex` 从 Markdown 100% 重建；卸载工具后所有 `.md` 文件完全独立可用。 |
-| **跨平台与安装体验** | Node.js ≥ 20，支持 `npm install -g mdbrain` 或 `npx mdbrain`，开箱零重依赖。 |
+| **跨平台与安装体验** | Node.js ≥ 20，使用 `npm install -g mdbrain-cli` 安装，运行 `mdbrain setup` 查看接入计划。 |
 
 ---
 
@@ -176,10 +195,10 @@
 * [x] `mdbrain init`：初始化目录、`CORE.md` 模板、Git 初始化
 * [x] 本地 SQLite FTS5 索引引擎（含增量更新与全量重建）
 * [x] `mdbrain mcp`：实现 `search_memory` / `read_memory` / `write_memory` / `list_recent`
-* [x] `mdbrain sync`：支持 Claude Code / Codex / Antigravity / OpenCode 全局规则与 MCP 配置接入
+* [x] `mdbrain sync`：支持六款助手的全局规则、技能与 MCP 配置接入
 
 ### Phase 2（v0.2）：每日自动摘要闭环 + 本地可观测日志
-* [x] 实现 4 个日志 Adapter（Claude Code、Codex、Antigravity、OpenCode）+ Git Log 采集器
+* [x] 实现 6 个日志适配器（Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness、WorkBuddy）+ Git Log 采集器
 * [x] 实现本地脱水器 + 敏感信息脱敏器
 * [x] 统一 LLM Provider 封装（OpenAI / Anthropic / Gemini / Ollama 兼容接口）
 * [x] `mdbrain digest`（支持全量与当日增量更新）+ `mdbrain schedule` 定时任务
@@ -189,6 +208,13 @@
 * [x] 初始化配置保护、Linux 摘要任务独立安装、模型失败后按日期重试
 * [x] Codex CLI、Antigravity CLI 与当前 Agent 的两步 MCP 摘要
 * [x] 自动更新与版本提醒（F9），含初始化偏好、系统通知、CLI 补充提醒与回退
+
+### v0.2.3：AI 辅助安装、日报健康检查与 WorkBuddy 桌面端
+* [x] AI 安装入口、环境检查、安装计划、非交互配置与验收报告
+* [x] 日报健康面板、显式模型自检、异常及恢复提醒
+* [x] 六端探测、规则与技能同步、MCP 配置合并及首次信任提示
+* [x] WorkBuddy 会话采集、跨天去重和日报回流过滤
+* [x] 通过当前 Agent 生成日报，提供 WorkBuddy 本地定时任务提示词
 
 ### Phase 3（v0.3）：自我进化闭环（记忆整理 + 技能提炼）
 * [ ] `mdbrain consolidate`：周度记忆晋升、冲突消解与月度归档

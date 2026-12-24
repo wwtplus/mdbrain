@@ -33,6 +33,7 @@ export interface LogAdapter {
   readonly displayName: string;
   detect(homeDir?: string): boolean;
   collect(options: CollectOptions): UnifiedSession[];
+  collectRange?(options: CollectOptions, endDate: string): UnifiedSession[];
 }
 
 export function getLocalDateBounds(dateYmd: string): { startMs: number; endMs: number } {

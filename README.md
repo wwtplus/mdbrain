@@ -2,11 +2,55 @@
 
 > **One local Markdown brain for all your AI agents — shared notes, daily digests, and reusable skills.**
 >
-> 一份本地 Markdown，让 Claude Code、Codex、Antigravity、OpenCode 和 DeepSeek Harness 共享记忆。无需另配 API Key 即可开始。
+> 一份本地 Markdown，让 Claude Code、Codex、Antigravity、OpenCode、DeepSeek Harness 和 WorkBuddy 共享记忆。无需另配 API Key 即可开始。
 
 上午在 Claude Code 里定下的方案，下午换到 Codex 也能接着用。把决策记到项目笔记里，或把当天的对话和 Git 提交整理成日报。接入同一知识库的助手就能按需查阅这些记录。
 
 ## 快速上手
+
+### 让 AI 助手安装
+
+把下面这段话发送给能操作本机终端的 AI 助手。
+
+> 请按 https://wwtplus.github.io/mdbrain/install.md 帮我安装 mdbrain。先检查环境，向我确认接入的助手、整理方式和定时计划，再配置并验证结果。
+
+助手会先检查本机环境，列出建议接入的客户端、要修改的文件和整理方式。确认后，助手可以完成配置。重启客户端、首次信任 WorkBuddy 连接器等操作仍可能需要你处理。仓库内可直接阅读 [安装指南](website/install.md) 和 [助手文档索引](website/llms.txt)。`doctor` 和 `setup` 从 v0.2.3 起提供。旧版用户可先用 `mdbrain --version` 查看版本，按原安装方式升级。
+
+### 在终端安装
+
+需要 Node.js 20 或更高版本。执行以下命令，查看推荐配置后按提示确认。
+
+```bash
+npm install -g mdbrain-cli
+mdbrain setup
+```
+
+新知识库优先推荐已用 ChatGPT 登录的 Codex CLI，其次是可运行的 Antigravity CLI。没有合适的 CLI 时，有可接入客户端就建议用当前 Agent，否则使用离线摘要。再次运行保留已有摘要方式、更新偏好及任务。配置模型时会用一条固定消息验证响应，可能消耗额度。正式整理可能将脱敏后的会话、路径、命令和 Git 信息发给所选服务。
+
+### 脚本与多设备安装
+
+```bash
+mdbrain doctor --json
+mdbrain setup --agents codex,workbuddy --digest codex --interval-hours 3 --idle-minutes 15 --updates auto --notifications on --dry-run --json
+```
+
+示例假设两个客户端均已安装，Codex 已用 ChatGPT 登录，mdbrain 由 npm 全局安装。根据检查结果修改选项。确认后把 `--dry-run` 换成 `--yes`，其他参数保持不变。最后用 `mdbrain status --json` 查看实际状态。无需重复测试模型。
+
+| 选项 | 说明 |
+| --- | --- |
+| `--path <dir>` | 使用指定知识库并将其设为默认。默认查找 `MDBRAIN_VAULT`、`~/.mdbrainrc`、`~/mdbrain` |
+| `--agents <ids>` | 英文逗号分隔，默认同步检测到且可接入的客户端。用 `none` 跳过同步。此选项不限制日报采集来源 |
+| `--digest <mode>` | `codex`、`agy`、`agent`、`offline`、`existing`（已保存的模型），或 `ollama`、`openai`、`anthropic`、`gemini` 搭配 `--model <name>`。新 API 凭据请在本机设环境变量 |
+| `--interval-hours`、`--idle-minutes` | 分别接受 1–24 和 0–1440。新库选择 CLI 或模型接口，系统支持且无既有任务时，默认每 3 小时检查空闲 15 分钟的会话 |
+| `--no-schedule` | 跳过系统定时配置，保留已有任务。当前 Agent 由客户端安排 |
+| `--updates auto\|notify\|off` | 所有知识库共享。通过 npm 全局安装、首次新建知识库且没有既有偏好时默认自动更新 |
+| `--notifications on\|off` | 本库的整理异常提醒，默认开启 |
+
+`--dry-run` 不写入也不测试模型。非交互式执行或使用 `--json` 时，需要 `--yes` 才会应用。退出码 0 表示检查、预览或本地配置成功，2 且 `needsConfirmation=true` 表示等待确认，1 表示失败。模型测试失败时不会写入安装配置。后续失败可能已有部分步骤完成，请核对状态后重试。验收报告的 `pending` 会列出尚未验证的连接、首次定时执行和首份日报。
+
+## 分步手动配置
+
+已用 `setup` 完成配置时，可直接跳到生成日报的步骤。
 
 ### 1. 安装并初始化
 
@@ -23,7 +67,7 @@ mdbrain init
 | --- | --- |
 | 已在 Codex CLI 用 ChatGPT 登录 | 1. Codex CLI |
 | 已在 Antigravity CLI 用 Google 账户登录 | 2. Antigravity CLI（agy） |
-| 想直接在 Claude Code 等客户端的对话里整理日报 | 3. 当前 Agent |
+| 想直接在 WorkBuddy、Claude Code 等客户端的对话里整理日报 | 3. 当前 Agent |
 | 想用本机 Ollama 或自己的 API | 4. Ollama / API |
 | 不调用模型，只在本机整理记录 | 5. 离线摘要 |
 
@@ -40,6 +84,27 @@ mdbrain status
 
 `sync` 会为检测到的客户端同步规则、技能和 MCP 配置。用 `mdbrain status` 查看接入结果，然后重启已打开的客户端。通常由客户端启动 `mdbrain mcp`，无需手动运行。
 
+#### 接入腾讯 WorkBuddy 桌面端
+
+先启动一次 WorkBuddy。只想接入这一个客户端时，运行以下命令。
+
+```bash
+mdbrain sync --agent workbuddy --dry-run
+mdbrain sync --agent workbuddy
+mdbrain status
+```
+
+重启 WorkBuddy，打开「专家·技能·连接器 → 连接器 → 自定义连接器」，找到 `mdbrain`，首次连接点击「信任」。新建会话，试着说「用 mdbrain 的 list_recent 列出最近的笔记」。“已配置”表示本地文件齐全。重启后看到“已连接”，说明 mdbrain 已收到该客户端的 MCP 握手。
+
+| 用途 | WorkBuddy 用户目录 |
+| --- | --- |
+| 共享规则 | `~/.workbuddy/rules/mdbrain.md` 链接到 `CORE.md` |
+| 共享技能 | `~/.workbuddy/skills/<名称>` 链接到知识库中已批准的技能 |
+| MCP | 在 `~/.workbuddy/mcp.json` 的 `mcpServers` 中合并 `mdbrain` |
+| 日报来源 | 只读扫描 `~/.workbuddy/projects/**/*.jsonl` 中的用户提问和已完成的助手回复 |
+
+使用 WorkBuddy 登录账号写日报时，在 `mdbrain init` 里选 **3. 当前 Agent**，重启客户端后应能看到 6 个工具。其他模式提供 4 个记忆工具，也可以将 WorkBuddy 会话纳入日报。只在 macOS 的 WorkBuddy 5.13.2 做过实机验证。
+
 ### 3. 生成今天的日报
 
 **使用 Codex CLI 或 Antigravity CLI 时**，mdbrain 会使用已登录的账号，把今天的工作记录整理成 Markdown 日报。Ollama、API 和离线摘要也使用同一条命令。
@@ -54,7 +119,7 @@ mdbrain digest
 
 ### 4. 定时生成日报（可选）
 
-macOS 和 Linux 用户可以安装定时任务。默认每天 22:30 检查今天和昨天的记录，暂时跳过最近 15 分钟仍有活动的会话。「当前 Agent」需要在对话中手动触发，请跳过这一步。
+macOS 和 Linux 用户可以安装定时任务。默认每天 22:30 检查今天和昨天的记录，暂时跳过最近 15 分钟仍有活动的会话。选择「当前 Agent」时跳过这条命令。
 
 ```bash
 mdbrain schedule install --digest-only
@@ -62,7 +127,13 @@ mdbrain schedule install --digest-only
 
 可用 `mdbrain schedule status` 查看定时任务，用 `mdbrain schedule uninstall` 移除。想改为每 3 小时检查一次，可运行 `mdbrain schedule install --interval-hours 3`。
 
+**通过 WorkBuddy 定时生成**　选择「当前 Agent」后，运行 `mdbrain schedule workbuddy`，将输出的完整提示词粘贴到 WorkBuddy 的「定时任务 → 新建」中。选择**本地**任务，保持电脑和客户端运行。建议先单次试跑，检查 `daily/` 后再改为每天执行。每次处理当天的新记录。
+
+请核对任务实际显示的工作区、权限和账号用量。实测中，通过对话创建的任务即使要求默认权限，也可能保存为完全访问。该命令只输出提示词，不创建任务。查看、暂停和删除这类任务请在 WorkBuddy 中操作。
+
 ## 隐私与用量
+
+- **不希望采集 WorkBuddy 会话？** `--agent` 只限制本次同步，日报默认扫描本机支持的会话目录。可在知识库 `.mdbrain/config.json` 中将 `agents.workbuddy` 设为 `false`，跳过该客户端的同步和采集。已有链接和 MCP 配置会保留，如需断开，请在 WorkBuddy 中停用连接器。
 
 - **哪些数据会交给模型？** 知识库保存在本机。选择云端 CLI、API 或当前 Agent 时，所选服务或客户端可能收到多个工具的对话摘录、项目名、文件路径、命令和 Git 提交信息。mdbrain 会在本地精简记录并遮盖可识别的密钥，但仍可能遗漏敏感信息。客户端也可能保留会话。
 - **想知道哪些记录会用于生成日报？** 可以运行 `mdbrain digest --dry-run`。它只在终端显示本次整理出的脱敏记录，不调用模型，也不写入日报。正式生成时会重新扫描，无需先预览或逐次确认。
@@ -74,11 +145,27 @@ mdbrain schedule install --digest-only
 
 | 命令 | 用途 |
 | --- | --- |
-| `mdbrain status` | 查看知识库、客户端、摘要设置和定时任务状态，不调用模型 |
-| `mdbrain status --test` | 向选定的 Codex 或 Antigravity CLI 发送测试消息，可能消耗额度 |
+| `mdbrain doctor --json` | 检查安装环境、客户端和整理选项 |
+| `mdbrain setup --dry-run` | 预览接入计划与文件变动 |
+| `mdbrain setup` | 确认计划并执行安装验收 |
+| `mdbrain sync --agent workbuddy` | 只同步 WorkBuddy 的规则、技能和 MCP 配置 |
+| `mdbrain schedule workbuddy` | 输出 WorkBuddy 本地日报任务的提示词 |
+| `mdbrain status` | 查看上次成功整理、待处理记录、模型状态和下一次定时任务 |
+| `mdbrain status --days 30 --verbose` | 查看近 30 天会话和 MCP 调用，以及同步、模型用量和版本详情 |
+| `mdbrain status --test` | 给已选 CLI 或模型接口发送固定短消息，可能消耗额度 |
+| `mdbrain status --json` | 输出机器可读的本地检查结果，可与 `--days` 和 `--test` 组合 |
 | `mdbrain digest --date 2026-12-18` | 整理指定日期的记录，日期可替换 |
 | `mdbrain logs --stats` | 查看摘要、MCP 调用和模型返回的 Token 用量统计 |
 | `mdbrain reindex --full` | 根据 Markdown 文件重建本地搜索索引 |
+
+### 怎么知道日报有没有在整理？
+
+运行 `mdbrain status`，先看“最近成功”和“待整理”。定时任务扫描过，可能只是没有新增内容。模型失败时保存的临时预览也不会算作成功。活跃会话会等到空闲后再处理。超出定时回看范围的记录，可以按提示用 `mdbrain digest --date YYYY-MM-DD` 补跑。
+
+- **整理模型**　默认只在本地检查。当前模型过去 24 小时有成功调用，就能看到时间和来源。切换模型或缺少近期结果时显示“待验证”。`mdbrain status --test` 可验证 Codex、Antigravity CLI、OpenAI 兼容接口、Anthropic、Gemini 或 Ollama，只发送固定测试消息，不附带笔记或会话。离线模式跳过推理，“当前 Agent”模式只查看本地 MCP 状态和最近提交。
+- **会话与用量**　默认查看近 7 个自然日，可用 `--days 1` 到 `--days 30` 调整。跨天会话按 ID 去重，待整理按日期分别计算，包含关联 Git 记录。MCP 的“未确认”表示没有可识别的活跃连接，旧日志中的调用可能归到“来源未知”。今日、本月和累计 Token 取自保留的日志，包含已上报用量的测试，缺少数据时标记“部分”或“未上报”。
+- **异常提醒**　启用系统定时整理并配置模型后，近 7 天仍有待处理记录，且连续失败 3 轮、积压超过 24 小时或定时任务错过多个周期时，mdbrain 会尝试发出 macOS 或 Linux 桌面通知。每个知识库同类问题每天最多提醒一次，成功整理并清空积压后提醒恢复。发送失败时在交互式终端补报。没有常驻监控，若定时任务完全停止，下次在终端执行 `status`、`sync`、`logs`、`reindex` 或 `digest` 时才有机会发现。
+- **关闭提醒**　在知识库 `.mdbrain/config.json` 的 `digest` 对象中设置 `"notifications": false`，保留其他设置。手动整理、离线摘要和“当前 Agent”模式默认不会发送这些异常提醒。版本更新提醒单独设置。
 
 ### 初始化与重试
 
@@ -124,7 +211,7 @@ mdbrain schedule install --digest-only
 
 **在哪里看提醒？** 优先查看 macOS 通知中心或 Linux 桌面通知。自动安装成功后只发完成通知。若通知服务不可用或通过 SSH 使用，下一次普通交互式命令结束时会在终端补发一次。系统接收通知后仍可能被专注模式静音，可运行 `mdbrain update --history` 查看记录。已启动的 MCP 客户端需要重启才能加载新版本。
 
-**何时检查？** 普通交互式 CLI 或定时摘要结束后，每 24 小时最多自动检查一次。仅使用 MCP 且没有运行定时摘要时不会自动检查。CI、`--json`、`--dry-run`、`--no-llm` 和初始化不会触发隐式更新。更新偏好按系统用户共享，与摘要模型设置独立。完全离线时请选择 `off`。
+**何时检查？** 普通交互式 CLI 或定时摘要结束后，每 24 小时最多自动检查一次。仅使用 MCP 且没有运行定时摘要时不会自动检查。CI、`doctor`、`setup`、`mdbrain status`、`--json`、`--dry-run`、`--no-llm` 和初始化不会触发隐式更新。更新偏好按系统用户共享，与摘要模型设置独立。完全离线时请选择 `off`。
 
 仅直接通过 npm 全局安装的 `mdbrain-cli` 支持自更新。源码、`npm link`、局部安装和 `npx` 可手动查版本，请通过原安装方式升级。安装失败会检查原版本，必要时尝试重新安装。回退需要原版本仍可从 npm 获取。详情见 [产品需求 F9](./docs/PRD.md#f9-自动更新与版本提醒)。
 
@@ -161,7 +248,7 @@ mdbrain 按用途把记忆分成四层。助手通过共享规则了解你的偏
 └── .mdbrain/       # 本地配置、运行日志和可重建的搜索索引
 ```
 
-**当前进度**　日报可手动或定时生成。「当前 Agent」模式需要在对话中手动触发。月度归档目前需手动整理。每周自动整理记忆、自动生成月度归档、草拟技能及通过 CLI 审核技能仍在规划中。
+**当前进度**　日报可手动或定时生成。「当前 Agent」模式支持在对话中请求日报，也可由 WorkBuddy 本地定时任务发起。月度归档目前需手动整理。每周自动整理记忆、自动生成月度归档、草拟技能及通过 CLI 审核技能仍在规划中。
 
 ---
 

@@ -4,6 +4,7 @@ import { getInternalDir } from './config.js';
 
 export type EventType =
   | 'digest'
+  | 'model-test'
   | 'consolidate'
   | 'mcp'
   | 'sync'
@@ -157,6 +158,7 @@ export function readLogEvents(vaultPath: string, options?: ReadLogsOptions): Log
       if (!trimmed) continue;
       try {
         const parsed = JSON.parse(trimmed) as LogEvent;
+        if (typeof parsed?.timestamp !== 'string' || !Number.isFinite(Date.parse(parsed.timestamp))) continue;
         if (options?.type && parsed.type !== options.type) {
           continue;
         }
@@ -175,7 +177,7 @@ export function readLogEvents(vaultPath: string, options?: ReadLogsOptions): Log
     }
   }
 
-  events.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  events.reverse().sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   if (options?.limit && options.limit > 0) {
     return events.slice(0, options.limit);
   }

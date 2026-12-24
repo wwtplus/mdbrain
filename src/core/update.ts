@@ -136,6 +136,8 @@ export class Updates {
     this.state = path.join(home, '.local/state/mdbrain/updates.json');
   }
 
+  hasPreferences() { return fs.existsSync(this.settings); }
+
   preferences(): Preferences {
     return read(this.settings, preferences, { mode: 'notify' });
   }

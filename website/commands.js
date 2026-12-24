@@ -1,8 +1,8 @@
 // Each row holds the literal CLI syntax followed by its Chinese and English descriptions.
 const groups = [
-  ['基础使用', 'Basics', ['init', 'sync', 'status']],
+  ['基础使用', 'Basics', ['doctor', 'setup', 'init', 'sync', 'status']],
   ['记忆管理', 'Memory', ['digest', 'reindex']],
-  ['自动化', 'Automation', ['schedule', 'schedule install', 'schedule status', 'schedule uninstall']],
+  ['自动化', 'Automation', ['schedule', 'schedule install', 'schedule workbuddy', 'schedule status', 'schedule uninstall']],
   ['运行监控', 'Monitoring', ['logs']],
   ['版本管理', 'Updates', ['update']],
   ['高级集成', 'Integration', ['mcp']],
@@ -14,6 +14,42 @@ const helpOption = ['-h, --help', '显示当前命令的帮助。', 'Show help f
 const jsonOutput = ['--json', '输出 JSON，方便脚本读取。', 'Print JSON for use in scripts.'];
 
 const commands = {
+  doctor: {
+    title: ['检查安装环境', 'Check the environment'],
+    summary: ['检查 Node.js、npm、Git、SQLite FTS5、知识库、客户端和定时工具。显示可用的整理方式及推荐配置。不会生成内容、写入知识库或安装任务。', 'Inspect Node.js, npm, Git, SQLite FTS5, the vault, clients and scheduler. Get a recommended setup without inference, vault writes or job installation.'],
+    options: [vaultPath, jsonOutput],
+    examples: [
+      ['', '在安装前检查本机环境', 'Inspect local prerequisites'],
+      ['--json', '让 AI 助手读取建议', 'Get recommendations for an assistant'],
+    ],
+    note: ['检测到客户端目录或凭据并不保证模型能响应。确认安装计划后，setup 会用固定短消息测试所选 CLI 或模型服务。', 'A local directory or credential cannot confirm inference. Once you approve setup, it tests the selected CLI or model service with a fixed prompt.'],
+  },
+  setup: {
+    title: ['配置并验证安装', 'Set up and verify'],
+    summary: ['在终端查看推荐配置，确认后创建或复用知识库，接入客户端并验证结果。保留已有偏好。非交互运行时请先预览，将同一组参数中的 --dry-run 换成 --yes 才会应用。', 'Review a plan, then initialize or reuse a vault, connect clients and verify the result. Existing preferences are kept. For scripts, review the preview and replace --dry-run with --yes to apply the same options.'],
+    options: [
+      ['-p, --path <dir>', '使用这个知识库并将它设为默认目录。', 'Use this vault and make it the default.'],
+      ['--agents <ids>', '用英文逗号分隔客户端 ID。默认接入检测到的客户端，none 跳过同步。此项不限制日报采集范围。', 'Comma-separated client IDs. Defaults to detected clients. Use none to skip sync. This does not restrict digest sources.'],
+      ['--digest <mode>', '可选 codex、agy、agent、offline、existing、ollama、openai、anthropic 或 gemini。existing 复用保存的模型。', 'Choose codex, agy, agent, offline, existing, ollama, openai, anthropic or gemini. Use existing for a saved model.'],
+      ['--model <name>', 'Ollama 或 API 的模型名。密钥请在本机设置环境变量。', 'Name of the Ollama or API model. Set keys locally using environment variables.'],
+      ['--interval-hours <n>', '每 1 至 24 小时检查一次。新库选择 CLI 或模型接口且系统支持时默认 3 小时。', 'Run every 1–24 hours. New CLI or API setups default to 3 hours when supported.'],
+      ['--idle-minutes <n>', '会话空闲 0 至 1440 分钟后整理，默认 15 分钟。', 'Wait 0–1440 idle minutes before processing sessions. Defaults to 15.'],
+      ['--no-schedule', '跳过系统定时配置，保留已有任务。', 'Skip scheduling changes and keep existing jobs.'],
+      ['--updates <mode>', '所有知识库共享 auto、notify 或 off。自动安装限 npm 全局安装。', 'Use auto, notify or off across vaults. Auto-install requires a global npm installation.'],
+      ['--notifications <mode>', '本库的整理异常提醒，on 或 off。', 'Turn digest alerts on or off for this vault.'],
+      ['--dry-run', '仅预览，不写文件，不调用模型。', 'Preview without writing files or calling a model.'],
+      ['-y, --yes', '确认方案及数据范围，启用所选整理方式。测试可能消耗额度。', 'Approve the plan and data sharing. The fixed model test may consume quota.'],
+      jsonOutput,
+    ],
+    examples: [
+      ['', '在终端确认安装计划', 'Review the interactive plan'],
+      ['--dry-run --json', '预览推荐方案', 'Preview recommendations'],
+      ['--agents codex,workbuddy --digest codex --interval-hours 3 --idle-minutes 15 --dry-run', '预览每 3 小时检查一次的配置', 'Preview a three-hour schedule'],
+      ['--digest agent --agents workbuddy', '使用 WorkBuddy 对话整理', 'Create digests in WorkBuddy'],
+      ['--digest offline --no-schedule --yes --json', '确认仅本地整理，跳过定时配置', 'Apply offline mode without changing schedules'],
+    ],
+    note: ['脚本未确认时退出码为 2，失败为 1。配置完成后请查看 pending 中的重启、信任与首次日报提示。', 'An unconfirmed script exits with 2. Failures exit with 1. Check pending for restarts, trust steps and the first digest.'],
+  },
   init: {
     title: ['初始化知识库', 'Set up a vault'],
     summary: ['创建本地 Markdown 知识库和搜索索引，在向导里选择日报生成方式。通过 npm 全局安装后，首次设置更新偏好时按回车即可开启自动更新。再次运行可切换摘要方式，已有笔记会保留。', 'Create a local Markdown vault and search index. Choose a digest method. With a global npm install, press Enter at the first update prompt to enable automatic updates. Run the wizard again to change digest settings and keep your notes.'],
@@ -36,26 +72,34 @@ const commands = {
     options: [
       vaultPath,
       ['--dry-run', '仅查看计划创建的链接、备份和配置变更，不写入文件。', 'Preview links, backups and configuration changes without writing files.'],
-      ['--agent <names...>', '只同步指定客户端，多个名称用空格分隔。可选 claude-code、codex、antigravity、opencode、deepseek-harness。', 'Limit sync to space-separated names. Choose from claude-code, codex, antigravity, opencode and deepseek-harness.'],
+      ['--agent <names...>', '只同步指定客户端，多个名称用空格分隔。可选 claude-code、codex、antigravity、opencode、deepseek-harness、workbuddy。', 'Limit sync to space-separated names. Choose from claude-code, codex, antigravity, opencode, deepseek-harness and workbuddy.'],
     ],
     examples: [
       ['', '同步所有检测到的客户端', 'Sync all detected clients'],
       ['--dry-run', '查看将改动哪些文件', 'Inspect planned file changes'],
+      ['--agent workbuddy --dry-run', '预览 WorkBuddy 的配置变更', 'Preview WorkBuddy setup'],
+      ['--agent workbuddy', '只接入 WorkBuddy 桌面端', 'Connect only WorkBuddy desktop'],
       ['--agent codex claude-code', '只同步 Codex 和 Claude Code', 'Sync only Codex and Claude Code'],
     ],
+    note: ['请先启动一次 WorkBuddy。同步后重启，进入「专家·技能·连接器 → 连接器 → 自定义连接器」，找到 mdbrain 并点击「信任」，然后新建会话。', 'Launch WorkBuddy once before syncing. Restart it, open Experts, skills & connectors → Connectors → Custom connectors, trust mdbrain and start a new chat.'],
   },
   status: {
-    title: ['查看接入状态', 'Check setup'],
-    summary: ['查看知识库、索引、客户端、摘要方式、定时任务和版本信息。默认不会调用模型。更新信息来自本地缓存，实时查询请用 mdbrain update --check。', 'Check the vault, index, clients, digest method, schedule and version. By default no model is called. Version information is cached. Use mdbrain update --check for a live check.'],
+    title: ['检查日报与客户端状态', 'Check digest and client health'],
+    summary: ['先看最近一次成功整理的时间和待处理记录。没有新增内容时，最近一次扫描可以晚于最近一次成功整理。默认只读取本地信息，模型状态参考过去 24 小时的调用结果。', 'Start with the last successful digest and pending records. A later scan may have found no new activity. The default check uses local data, including model results from the past 24 hours.'],
     options: [
-      vaultPath, jsonOutput,
-      ['--test', '向已配置的 Codex CLI 或 Antigravity CLI 发送一条固定测试消息，可能消耗账号额度。', 'Send a fixed test prompt to the configured Codex or Antigravity CLI. This may use account quota.'],
+      vaultPath,
+      ['--days <n>', '查看近 1 至 30 天的会话、整理和 MCP 调用，默认 7 天。', 'Show sessions, digest results and MCP calls for the last 1–30 days. Defaults to 7.'],
+      ['--verbose', '展开同步、连接、定时任务、MCP 工具和各模型用量。Token 只统计已上报的用量。', 'Include sync, connections, schedules, tool counts and reported token usage by model.'],
+      ['--test', '给所选 CLI、模型 API 或 Ollama 发送固定短消息，可能消耗额度。不会发送会话和笔记。离线和当前 Agent 模式只检查本地状态。', 'Send a fixed prompt to the selected CLI, API or Ollama. This may use quota. No sessions or notes are sent. Offline and Current Agent modes use local checks only.'],
+      jsonOutput,
     ],
     examples: [
-      ['', '检查客户端是否已就绪', 'Check which clients are ready'],
-      ['--test', '测试所选 CLI 能否返回结果', 'Test whether the selected CLI can respond'],
+      ['', '查看最近一次整理和定时任务', 'Check the last digest and schedule'],
+      ['--days 30 --verbose', '按客户端查看近 30 天的活动', 'Review the last 30 days by client'],
+      ['--test', '模型显示“待验证”时，测试能否收到预期回复', 'Check for the expected reply when the model is unverified'],
       ['--json', '导出结构化状态', 'Get a machine-readable report'],
     ],
+    note: ['“已配置”表示本地文件齐全，“已连接”表示收到了活跃的 MCP 握手。首次接入 WorkBuddy 请先在客户端信任 mdbrain。启用系统定时整理并配置模型后，仍有记录待处理且连续失败 3 轮、积压超过 24 小时或错过多个周期时，mdbrain 会尝试发出桌面通知。同类问题每天最多一次，发送失败时在终端补报，恢复后再提醒。可在知识库配置中设置 digest.notifications 为 false 关闭提醒。', 'Configured means the local files are in place. Connected requires a live MCP handshake. Trust mdbrain in WorkBuddy on first use. With an OS schedule and a model configured, pending records trigger a desktop alert after 3 failed runs, a 24-hour backlog or multiple missed cycles. Each issue is reported at most once a day, with terminal fallback and a recovery notice. Set digest.notifications to false in the vault configuration to opt out.'],
   },
   digest: {
     title: ['生成工作日报', 'Create a digest'],
@@ -77,7 +121,7 @@ const commands = {
       ['--repo . --dry-run', '包含当前仓库，在本地查看脱敏记录', 'Preview records including the current repository'],
       ['--no-llm', '保存离线日报', 'Save a digest offline'],
     ],
-    note: ['选择「当前 Agent」后，请在已接入的客户端中说「用 mdbrain 整理今天的工作并保存日报」。该模式下仍可用 --dry-run 预览或用 --no-llm 生成离线日报。', 'In Current Agent mode ask your connected assistant to “Use mdbrain to summarize today’s work and save the digest.” You can still use --dry-run for a preview or --no-llm for an offline digest.'],
+    note: ['默认也会扫描 WorkBuddy 本地会话。可在知识库配置中设置 agents.workbuddy 为 false，跳过该客户端的同步和采集。选择「当前 Agent」后，请在已接入的客户端中说「用 mdbrain 整理今天的工作并保存日报」。该模式下仍可用 --dry-run 预览或用 --no-llm 生成离线日报。', 'WorkBuddy conversations are included by default. Set agents.workbuddy to false in the vault configuration to skip sync and collection for this client. In Current Agent mode ask your connected assistant to “Use mdbrain to summarize today’s work and save the digest.” You can still use --dry-run for a preview or --no-llm for an offline digest.'],
   },
   reindex: {
     title: ['更新搜索索引', 'Refresh the index'],
@@ -93,9 +137,9 @@ const commands = {
   },
   schedule: {
     title: ['管理定时任务', 'Schedule digests'],
-    summary: ['通过 macOS 的 launchd 或 Linux 的 cron 管理定时任务。选择「当前 Agent」时，日报需要在对话里手动生成，无法启用定时任务。', 'Manage scheduled digests with launchd on macOS or cron on Linux. Current Agent mode requires a request in chat and cannot run on a schedule.'],
+    summary: ['通过 macOS 的 launchd 或 Linux 的 cron 管理定时任务。选择「当前 Agent」时，跳过系统调度，可以通过 WorkBuddy 本地任务生成日报。', 'Manage scheduled digests with launchd on macOS or cron on Linux. In Current Agent mode, use a local WorkBuddy task instead of a system job.'],
     options: [],
-    children: ['schedule install', 'schedule status', 'schedule uninstall'],
+    children: ['schedule install', 'schedule workbuddy', 'schedule status', 'schedule uninstall'],
     examples: [
       ['--help', '查看所有定时任务子命令', 'List scheduling commands'],
       ['help install', '查看安装参数', 'Show installation options'],
@@ -120,6 +164,15 @@ const commands = {
       ['--interval-hours 3 --dry-run', '预览每 3 小时运行的配置', 'Preview a job that runs every three hours'],
     ],
   },
+  'schedule workbuddy': {
+    title: ['在 WorkBuddy 中定时生成日报', 'Schedule digests in WorkBuddy'],
+    summary: ['运行 mdbrain init 选择「当前 Agent」，再用 mdbrain sync --agent workbuddy 同步并在客户端信任 mdbrain。下方命令只输出提示词，不会创建任务。', 'Choose Current Agent in mdbrain init, run mdbrain sync --agent workbuddy and trust mdbrain in the app. This command prints a prompt without creating a task.'],
+    options: [vaultPath],
+    examples: [
+      ['', '获取整理当天新增记录的提示词', 'Print a prompt for today’s new records'],
+    ],
+    note: ['复制完整提示词，在 WorkBuddy 的「定时任务」中新建本地任务。核对工作区和实际访问权限，先单次试跑，再决定是否每天执行。请保持客户端运行，任务可能消耗账号额度。暂停或删除请在 WorkBuddy 中操作。', 'Paste the full prompt into a new local task in WorkBuddy. Check the workspace and actual permissions, then try a single run before scheduling daily runs. Keep the app running. Tasks may use account quota. Pause or remove them in WorkBuddy.'],
+  },
   'schedule status': {
     title: ['查看定时任务', 'Check the schedule'],
     summary: ['查看当前用户已安装的 mdbrain 定时任务。要查看最近一次日报的结果，请运行 mdbrain status。', 'Inspect installed mdbrain jobs for the current user. For the most recent digest result, run mdbrain status.'],
@@ -140,7 +193,7 @@ const commands = {
     summary: ['查看最近的任务、错误和 MCP 调用。用量统计只包含模型实际返回的 Token 数据。版本更新记录请用 mdbrain update --history 查看。', 'Inspect recent jobs, errors and MCP calls. Token totals include only usage returned by models. For update events use mdbrain update --history.'],
     options: [
       vaultPath,
-      ['-t, --type <type>', '按事件类型筛选。支持 digest、consolidate、mcp、sync、reindex、schedule、skill。', 'Filter by event type. Accepted values are digest, consolidate, mcp, sync, reindex, schedule and skill.'],
+      ['-t, --type <type>', '按事件类型筛选。支持 digest、model-test、consolidate、mcp、sync、reindex、schedule、skill。', 'Filter by event type. Accepted values are digest, model-test, consolidate, mcp, sync, reindex, schedule and skill.'],
       ['-m, --month <YYYY-MM>', '只查看指定月份。默认查询全部月份。', 'Read one month. Defaults to all months.'],
       ['-e, --errors', '只看错误和警告。', 'Show only errors and warnings.'],
       ['-s, --stats', '汇总调用次数、Token 用量、文本缩减和 MCP 统计。', 'Summarize calls, token usage, text reduction and MCP activity.'],
@@ -151,6 +204,7 @@ const commands = {
     examples: [
       ['', '查看最近 20 条记录', 'Show the last 20 events'],
       ['--stats --month 2026-12', '汇总指定月份的用量', 'Summarize usage for one month'],
+      ['--type model-test', '查看最近的模型测试', 'Review recent model tests'],
       ['--type digest --errors', '排查日报错误和警告', 'Check digest errors and warnings'],
       ['--type mcp --limit 10 --json', '用 JSON 查看最近 10 次 MCP 调用', 'Print the last 10 MCP calls as JSON'],
     ],

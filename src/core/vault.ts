@@ -7,6 +7,7 @@ import {
   VAULT_GITIGNORE_TEMPLATE,
 } from '../templates/core-template.js';
 import {
+  type MdbrainConfig,
   getVaultConfigPath,
   loadVaultConfig,
   saveVaultConfig,
@@ -30,6 +31,7 @@ export interface ParsedMemoryDoc {
 }
 
 export interface InitVaultOptions {
+  initialConfig?: MdbrainConfig;
   initGit?: boolean;
   updateGlobalRc?: boolean;
   homeDir?: string;
@@ -436,7 +438,7 @@ export function initVault(vaultPath: string, options?: InitVaultOptions): InitVa
 
   const configPath = getVaultConfigPath(root);
   const config = loadVaultConfig(root);
-  if (!fs.existsSync(configPath)) saveVaultConfig(root, config);
+  if (!fs.existsSync(configPath)) saveVaultConfig(root, options?.initialConfig ?? config);
 
   let globalRcPath: string | undefined;
   if (options?.updateGlobalRc !== false) {

@@ -32,7 +32,8 @@ describe('multi-agent sync', () => {
     fs.mkdirSync(path.join(vault, 'skills-inbox', 'draft-skill'), { recursive: true });
     fs.writeFileSync(path.join(vault, 'skills-inbox', 'draft-skill', 'SKILL.md'), '# draft\n');
 
-    // Simulate all 4 agents installed with pre-existing configs
+    // Simulate all supported agents with pre-existing configs
+    fs.mkdirSync(path.join(home, '.workbuddy'));
     fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(home, '.claude', 'CLAUDE.md'), '# Existing Claude Rules\n');
     fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ theme: 'dark' }, null, 2));
@@ -66,7 +67,7 @@ describe('multi-agent sync', () => {
 
     // 2. Real sync
     const res = syncAllAgents({ vaultPath: vault, homeDir: home, dryRun: false });
-    expect(res.agents).toHaveLength(5);
+    expect(res.agents).toHaveLength(6);
 
     // Claude Code: backed up old CLAUDE.md, symlinked CORE.md, backed up and updated ~/.claude.json
     const claude = res.agents.find((a) => a.agent === 'claude-code')!;

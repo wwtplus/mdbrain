@@ -26,15 +26,16 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('button[data-copy]');
   if (!button) return;
   const text = button.dataset.copy;
+  const label = button.querySelector('[data-copy-label]') ?? button;
   try {
     await navigator.clipboard.writeText(text);
-    button.textContent = currentLang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+    label.textContent = currentLang === 'zh' ? '已复制 ✓' : 'Copied ✓';
   } catch {
     // Keep the command selectable when clipboard access is blocked.
-    window.prompt(currentLang === 'zh' ? '请手动复制命令' : 'Copy the command manually', text);
+    window.prompt(currentLang === 'zh' ? '请手动复制以下内容' : 'Copy the text below', text);
     return;
   }
   setTimeout(() => {
-    button.textContent = button.dataset[currentLang];
+    label.textContent = label.dataset[currentLang];
   }, 1500);
 });

@@ -11,6 +11,8 @@ import { openMemoryIndex } from '../../core/index-db.js';
 import { initVault } from '../../core/vault.js';
 import { Updates } from '../../core/update.js';
 import type { LlmConfig, LlmProviderType } from '../../pipeline/llm.js';
+import { appendLogEvent, type LogEvent } from '../../core/logger.js';
+import { modelIdentity } from '../../pipeline/model-health.js';
 import { probeCli, testCli } from '../../pipeline/cli-provider.js';
 
 interface ProviderPreset {
@@ -113,12 +115,13 @@ export async function configureDigest(
   log(`\nDaily digests / 选择摘要方式（当前 ${cfg.digest?.mode ?? cfg.llm?.provider ?? 'offline'}）`);
   log(`  1. Codex CLI (ChatGPT) — ${codex.status}, login: ${codex.login}`);
   log(`  2. Antigravity CLI (Google) — ${agy.status}, login: ${agy.login}`);
-  log('  3. 当前 Agent (MCP, manual only)');
+  log('  3. 当前 Agent（含 WorkBuddy 桌面端，通过 MCP 生成日报）');
   log('  4. Ollama / API');
   log('  5. 离线摘要 (offline)');
   if (cfg.llm) log(`  6. 已有模型 ${cfg.llm.provider}/${cfg.llm.model}`);
   const choice = (await ask('选择编号，回车保留当前设置 / Enter to keep: ')).trim();
   if (!choice) return;
+  let test: LogEvent | undefined;
   cfg.digest ??= {};
   if (choice === '4' || (choice === '6' && cfg.llm)) {
     if (choice === '4') {
@@ -139,10 +142,15 @@ export async function configureDigest(
     if (selected) {
       log(`将使用 ${selected.binary} 发送一条固定测试消息。请确认已登录预期账号并检查计费设置。`);
     } else {
-      log('所有连接本库的 MCP 客户端均可请求这些材料。请只连接可信客户端，重启后生效。定时摘要暂停。');
+      log('所有连接本库的 MCP 客户端均可请求这些材料。请只连接可信客户端，重启后生效。mdbrain 系统定时摘要暂停。');
     }
     if (!/^y(es)?$/i.test((await ask('同意并启用 / Continue? [y/N] ')).trim())) return;
-    if (selected) await testCli(selected.provider, env);
+    if (selected) {
+      const start = Date.now();
+      const usage = await testCli(selected.provider, env);
+      test = { type: 'model-test', status: 'ok', trigger: 'manual', timestamp: new Date().toISOString(),
+        durationMs: Date.now() - start, usage, details: modelIdentity(selected.provider) };
+    }
     cfg.digest.mode = selected?.provider ?? 'agent';
   } else {
     throw new Error('Invalid choice. Configuration unchanged.');
@@ -151,9 +159,11 @@ export async function configureDigest(
     throw new Error('Configuration changed while setting up the digest. Run mdbrain init again.');
   }
   saveVaultConfig(vaultPath, cfg);
+  if (test) appendLogEvent(vaultPath, test);
   log(`  Digest: ${cfg.digest.mode ?? cfg.llm?.provider}`);
   if (cfg.digest.mode === 'agent') {
     log('同步后重启 MCP 客户端，试着说“用 mdbrain 整理今天的工作并保存日报”。');
+    log('WorkBuddy 用户可运行 mdbrain schedule workbuddy 获取本地定时任务提示词。');
   }
 }
 

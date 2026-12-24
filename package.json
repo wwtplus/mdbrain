@@ -1,6 +1,6 @@
 {
   "name": "mdbrain-cli",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "One local Markdown brain for all your AI agents — shared memory, daily digests, and evolving skills.",
   "homepage": "https://wwtplus.github.io/mdbrain/",
   "repository": {
@@ -18,6 +18,8 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "website/install.md",
+    "website/llms.txt",
     "README.md",
     "LICENSE"
   ],
@@ -34,6 +36,7 @@
     "antigravity",
     "opencode",
     "deepseek-harness",
+    "workbuddy",
     "cli"
   ],
   "engines": {

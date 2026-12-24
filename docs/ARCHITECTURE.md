@@ -28,6 +28,8 @@ mdbrain/
 │   ├── ci.yml                    # Node 20/22/24 自动类型检查、构建与测试
 │   └── pages.yml                 # 自动部署 website/ 至 GitHub Pages
 ├── website/                      # 纯静态双语官网（GitHub Pages）
+│   ├── install.md                # 助手安装指南
+│   ├── llms.txt                  # 助手文档入口
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js
@@ -38,6 +40,8 @@ mdbrain/
     ├── cli/
     │   ├── index.ts              # CLI 主入口与命令注册
     │   └── commands/
+    │       ├── setup.ts          # doctor / setup、确认与输出
+    │       ├── setup-plan.ts     # 安装计划、应用和验收
     │       ├── init.ts           # mdbrain init
     │       ├── sync.ts           # mdbrain sync（规则、skills、MCP 配置同步）
     │       ├── mcp.ts            # mdbrain mcp（启动 stdio MCP Server）
@@ -45,24 +49,31 @@ mdbrain/
     │       ├── consolidate.ts    # mdbrain consolidate（周度整理与技能提炼）
     │       ├── skill.ts          # mdbrain skill review / approve / reject
     │       ├── reindex.ts        # mdbrain reindex（重建 SQLite 索引）
-    │       ├── schedule.ts       # mdbrain schedule install / status / uninstall
+    │       ├── schedule.ts       # mdbrain schedule install / status / uninstall / workbuddy
     │       ├── logs.ts           # mdbrain logs（运行日志、Token 账单与 MCP 审计查询）
     │       ├── update.ts         # 更新命令与命令结束后的自动检查
+    │       ├── status-view.ts    # 终端报告、颜色和排查建议
     │       └── status.ts         # mdbrain status（一键健康体检面板）
     ├── core/
+    │   ├── doctor.ts             # 环境探测与推荐
     │   ├── config.ts             # 全局配置读写（~/.mdbrainrc 或 ~/mdbrain/.mdbrain/config.json）
     │   ├── vault.ts              # Markdown 文件读写、frontmatter 规范、路径安全校验
     │   ├── index-db.ts           # SQLite FTS5 索引构建、增量更新、BM25 检索
     │   ├── symlink.ts            # 跨 Agent 软链接管理与冲突备份机制
-    │   ├── sync.ts               # 四端 Agent 探测、软链接与 MCP 配置同步
+    │   ├── sync.ts               # 六端 Agent 探测、软链接与 MCP 配置同步
     │   ├── schedule.ts           # macOS launchd / Linux crontab 定时任务管理
     │   ├── update.ts             # 版本策略、互斥锁、更新历史、通知去重和回退
     │   ├── update-install.ts     # npm 来源核验、版本查询、安装与启动验证
+    │   ├── activity.ts           # 会话与按日进度的只读比对
+    │   ├── digest-health.ts      # 扫描、成功、连续失败和调度判定
+    │   ├── digest-alerts.ts      # 异常与恢复通知、终端补报
+    │   ├── mcp-clients.ts        # 握手标识归类与活跃连接
+    │   ├── status-stats.ts       # MCP 统计与分时段用量
     │   ├── notifications.ts      # macOS 和 Linux 原生通知
     │   ├── logger.ts             # 按月分片 JSONL 事件日志写入、查询与统计聚合
     │   └── memory-map.ts         # CORE.md 固定预算热点目录索引（LRU + 置顶，<= 15 行）
     ├── mcp/
-    │   └── server.ts             # MCP Server 定义与 4 个核心工具实现
+    │   └── server.ts             # MCP Server、4 个记忆工具及 2 个可选摘要工具
     ├── adapters/                 # 插件化日志适配器（隔离各家易变的日志格式）
     │   ├── types.ts              # UnifiedSession / SessionTurn 标准接口
     │   ├── registry.ts           # 自动探测与注册可用适配器
@@ -70,12 +81,15 @@ mdbrain/
     │   ├── codex.ts              # 解析 ~/.codex/sessions/**/*.jsonl
     │   ├── antigravity.ts        # 解析 ~/.gemini/antigravity-cli/brain/**/transcript.jsonl
     │   ├── opencode.ts           # 只读查询 opencode.db（SQLite: project/session/message/part）
+    │   ├── jsonl.ts              # 共用的 JSONL 文件遍历
+    │   ├── workbuddy.ts          # 解析 ~/.workbuddy/projects/**/*.jsonl
     │   ├── deepseek-harness.ts   # 解析 ~/.dsh/sessions/**/session*.jsonl(.zstd)
     │   └── git.ts                # 采集活跃仓库当日 git log
     ├── pipeline/
     │   ├── dehydrate.ts          # 本地脱水器（过滤工具大块输出、代码原文、长日志）
     │   ├── redact.ts             # 本地脱敏器（API Key、Token、私钥、邮箱/密码过滤）
     │   ├── llm.ts                # 统一轻量 LLM 调用器（支持 OpenAI/Anthropic/Gemini/Ollama）
+    │   ├── model-health.ts       # 模型配置识别、探测和错误分类
     │   ├── cli-provider.ts       # 探测官方 CLI、固定消息测试、受限子进程与响应解析
     │   ├── digest-runner.ts      # 每日摘要编排（幂等增量更新 daily/YYYY-MM-DD.md）
     │   └── consolidate-runner.ts # 周度整理编排（记忆晋升、冲突消解、技能草拟）
@@ -104,6 +118,14 @@ mdbrain/
 **按需查阅（L1 → L2 或 L3）**　助手根据共享规则和问题选择要读的文件。回顾昨日进度时查日报，复用设计决策时查项目笔记。L1 中的目录默认最多列出 12 个主题和一行最近 5 份日报的日期，加上起止标记共不超过 15 行。
 
 **规划中的整理**　当前可以手动编辑长期笔记或通过 `write_memory` 保存结论。自动从日报整理长期知识、生成月度归档、草拟技能和提供审核命令的工作见 [PRD](./PRD.md) 第三阶段。
+
+### AI 安装与验收
+
+1. `website/install.md` 与 `website/llms.txt` 由 Pages 按原路径提供，也随 npm 包分发。助手先检查运行时及 CLI 帮助，再调用 `doctor --json`。探测复用客户端目录、CLI 探针、凭据解析、调度识别和全局 npm 安装识别。FTS5 使用内存库检查。只报告版本、路径、登录状态和凭据是否可用。
+2. `prepareSetup` 生成公开的 `plan` 并在闭包内保留私有配置。`syncAllAgents` 仅在初始化预览时允许缺少 CORE。新库默认选中可用客户端，建议 Codex、agy、当前 Agent 或离线摘要。显式接入的客户端必须已检测到且未禁用。`--agents` 只控制同步。选择已保存服务用 `existing`，新增 API 通过环境变量取密钥。
+3. `setup --dry-run --json` 输出 `phase=preview`。非交互应用缺少 `--yes` 时附带 `needsConfirmation=true` 并返回 2。确认后使用固定消息测试 CLI/API，先不落日志。失败时保留原状，成功后检查配置是否变更，再执行初始化、索引、同步、更新偏好和调度。只有实际测试写入 `model-test`。离线和客户端模式无推理。
+4. 仅对需要变更的本库计划调用 `installSchedule`，固定 Node 与 CLI 入口。macOS 使用启动参数数组，Linux 转义 cron 参数、保留非托管任务并在用户状态目录备份旧 crontab。已有计划默认保留；无法确认归属时不覆盖。既有用户配置按原规则备份。
+5. 最后复用 `collectMdbrainStatus` 核对本地配置，返回 `phase=applied`、`checks`、`pending`、备份和计划。失败退出码 1，返回分类错误及执行阶段。各阶段独立落盘，后期失败时先核对已完成部分再重试。不会生成真实日报、触发隐式更新或发送健康提醒。
 
 ### 初始化与配置保护
 
@@ -202,6 +224,12 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
 
 ---
 
+#### WorkBuddy 桌面端会话
+
+* 注册 `workbuddy` 适配器，只读遍历 `~/.workbuddy/projects/**/*.jsonl`。不扫描 `~/.codebuddy/`、认证目录或应用数据库。知识库的 `agents.workbuddy` 缺省为 `true`，设为 `false` 可跳过默认同步及日报采集，不会撤销已建立的连接。
+* 以 `type=message` 为入口。用户 `input_text` 只保留 `<user_query>` 包裹的正文，助手只保留 `status=completed` 的 `output_text`。排除系统上下文、推理、工具结果、不完整行。通过 `sessionId` 和 `cwd` 归组，用本地日期过滤 `timestamp`。进度键为 `workbuddy:<sessionId>`，缺失时使用文件名。对当天有效轮次计算 SHA-256，避免其他日期的追加或用量事件触发重复摘要。
+* 任务提示词以 `[mdbrain:internal-digest:v1]` 开头。另识别直接或经 `DeferExecuteTool` 发起的 mdbrain 摘要调用，排除对应问答，保留同一会话的其他工作。其余内容沿用共用的精简、脱敏、Git 关联及批次提交逻辑。
+
 #### 摘要来源与执行边界
 
 * `config.json` 的 `digest.mode` 可选 `codex`、`agy`、`agent`、`offline`。缺省时沿用已有 `llm`，未配置则离线。`--dry-run` 仅预览，`--no-llm` 优先于上述模式。
@@ -213,6 +241,7 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
 * `.mdbrain/state.json` 沿用 `watermarks[日期][会话 ID]`。模型成功、未配置模型或显式 `--no-llm` 时提交进度。请求失败或空响应时保留上次成功进度，强制重建失败则清空该日进度。
 * 失败时在日报写入每个会话的简短预览，用 HTML 注释 `mdbrain:retry:<会话 ID 指纹>:<预览行指纹>` 定位。后续扫描只替换当次处理的会话，保留手工修改及仍在活跃的会话。日志使用 `details.mode=retry-pending`，替换预览时记录 `writeMode=replace-preview`。
 * CLI 默认将 `digestOnly=true` 传给 `installSchedule`。macOS 仅写入摘要 plist，Linux 仅在 mdbrain 管理的 cron 区块内生成摘要命令。重试依赖下一次扫描覆盖相应日期，定时任务默认回看两天。
+* `schedule workbuddy` 要求 `digest.mode=agent`，仅向标准输出写入当日任务提示词，操作说明写入标准错误。WorkBuddy 在本机通过 MCP 拉取和提交，按 `skipped` 和 `hasMore` 结束或继续。此路径不调用内置 CLI、不读取登录凭据，也不自动授予工作区权限。系统调度器不管理 WorkBuddy 任务。
 
 ### 3.5 多 Agent 配置与软链接同步策略（`sync`）
 
@@ -222,11 +251,13 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
    * Antigravity：全局规则文件 → symlink 或按配置引用 `~/mdbrain/CORE.md`
    * OpenCode：`~/.config/opencode/AGENTS.md` → symlink to `~/mdbrain/CORE.md`
    * DeepSeek Harness（`dsh`）：`~/.dsh/AGENTS.md` → symlink to `~/mdbrain/CORE.md`
+   * WorkBuddy：`~/.workbuddy/rules/mdbrain.md` → symlink to `~/mdbrain/CORE.md`，新会话加载，保留项目的 `AGENTS.md`。
    * *安全兜底*：如果目标文件已存在且不是 `mdbrain` 管理的软链接，自动备份为 `*.bak.<timestamp>`，并在 CLI 中提示用户合并。
 2. **技能库同步**：
-   * 仅同步 `~/mdbrain/skills/<skill-name>`（正式已审核目录）到各 Agent 的全局 skills 目录（含 OpenCode 的 `~/.config/opencode/skills/` 与 DeepSeek Harness 的 `~/.dsh/skills/`）；
+   * 仅同步 `~/mdbrain/skills/<skill-name>`（正式已审核目录）到各 Agent 的全局 skills 目录（含 OpenCode 的 `~/.config/opencode/skills/`、DeepSeek Harness 的 `~/.dsh/skills/` 和 WorkBuddy 的 `~/.workbuddy/skills/`）；
    * `~/mdbrain/skills-inbox/` 永不同步，确保未经人工审核的草稿不会被 Agent 误执行。
 3. **MCP 配置注入**：
+   * WorkBuddy 使用 `~/.workbuddy/mcp.json` 的 `mcpServers.mdbrain`。默认通过 Node 与构建后 CLI 的绝对路径运行 `mcp --path <vault>`，避免桌面进程缺失 shell 的 PATH 或连接到其他库。显式自定义启动命令和参数保持原样。合并前备份，配置结构不兼容时保留原文件并报错。`status --json` 中 `ready` 仅指本地配置齐全，`clientTrust: "unverified"` 表示仍需在客户端确认连接。
    * 自动检测并向 Claude Code、Codex、Antigravity、OpenCode（`~/.config/opencode/opencode.json` 的 `mcp` 字段）、DeepSeek Harness（`~/.dsh/profiles/web/cordis.patch.yml` 的 `@deepseek-ai/dsh-mcp-manager/server` 条目）的配置文件中幂等注册 `mdbrain` server（`command: "mdbrain"`, `args: ["mcp"]`）。
 
 ---
@@ -245,7 +276,7 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
   "durationMs": 42800,
   "details": {
     "date": "2026-12-13",
-    "sources": ["claude-code", "codex", "antigravity", "opencode", "git"],
+    "sources": ["claude-code", "codex", "antigravity", "opencode", "deepseek-harness", "workbuddy", "git"],
     "sessionsFound": 6,
     "sessionsProcessed": 6,
     "rawChars": 78680,
@@ -270,9 +301,18 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
 
 #### 四类事件覆盖
 1. **`digest` / `consolidate`**：记录触发来源（`manual` / `schedule`）、脱水漏斗、脱敏拦截次数、LLM `provider/model`、各家统一归一化的 `usage`（`inputTokens` / `outputTokens` / `reasoningTokens` / `cachedTokens` / `totalTokens`）、耗时、写入路径与降级告警。
-2. **`mcp`**：记录 `search_memory` / `read_memory` / `write_memory` / `list_recent` 的调用时间、关键参数摘要（`query` / `path` / `mode`）、命中数或读写字节数、耗时与成功状态。
+2. **`mcp`**：记录 `search_memory` / `read_memory` / `write_memory` / `list_recent` 的调用时间、客户端类型与操作元数据（`client` / `path` / `mode`）、命中数或读写字节数、耗时与成功状态。
 3. **`sync` / `reindex` / `schedule` / `skill`**：记录涉及的 Agent、生成的备份路径（`*.bak.*`）、索引变更数及后续技能审核动作。
 4. **告警与异常**：任意事件若发生告警或失败，均在 `status`（`ok` / `warn` / `error` / `skipped`）与 `error` / `warnings` 字段中结构化留痕，方便 `mdbrain logs --errors` 集中排查。
+
+#### 日报状态与通知
+
+1. `status` 读取 Markdown 文件数和字节数，只读查询 `docs_fts`，并以 `syncAllAgents(dryRun)` 检查配置。最近 1–30 个本地自然日的会话与 `state.json` 按日期、ID、watermark 比对。Claude Code 和 Codex 一次读取多日 JSONL，再按本地日期还原每日进度。会话按 ID 去重，待处理数按会话日和 Git 仓库日计算，排除内部摘要和暂缓处理的活跃会话。安装时间可知时，早于任务首次回看范围的待整理记录只展示，不触发提醒。不另存会话正文。
+2. 日志 `digest.details.runId` 关联同一次命令扫描的各日期。窗口统计按日期任务计数，连续失败按轮计数，空扫描不增加或清零失败数。仅正式写入计入成功，`retry-pending` 即使写出预览也算失败。兼容旧日志，缺少轮次 ID 时按单条事件计算。
+3. 模型调用记录 `provider`、`model`、`profile`（服务、模型、端点与环境变量名的摘要，不使用密钥值）和分类后的 `failure`。固定短消息验证写入 `model-test` 事件，包括耗时及可选 `usage`，不写入日报，不推进进度。当前配置 24 小时内的最近测试或真实调用用于健康提示。今日、本月与累计 Token 仅汇总保留日志中实际返回的数据，缺失次数见 `missing`。
+4. MCP 握手后只记录已知客户端标识，其他名称归入 `unknown`，新日志不保存搜索词。stdio 进程在 `.mdbrain/connections/<pid>.json` 每分钟刷新 `client` 与 `at`，连接关闭时清理。报告仅采信 150 秒内且进程仍存在的记录。历史调用与当前连接分别展示，旧客户端需要重启才会上报。
+5. 识别本库 launchd plist 或受管 cron 块的周期、空闲时间和回看天数，推算下次运行时间。间隔任务依赖安装时间或最近定时扫描，未知时不猜测。超过两个周期加 15 分钟未见定时扫描，标记可能漏跑。休眠或日志清理会影响判断。
+6. `digest` 结束或交互式 `status`、`sync`、`logs`、`reindex` 检查近 7 天的积压。当前 Agent、离线、无本库计划、CI、JSON、预览、显式模型测试、`--no-llm` 及非默认统计窗口跳过提醒。`digest.notifications` 默认开启。每库 `.mdbrain/digest-alerts.json` 保存 `sent`（按异常类型的最近通知日期）、`active`（首次异常时间）和 `pending`（待补报类型）。短时互斥锁和原子替换用于去重，通知失败不影响主流程。恢复需有更新的成功记录且无积压。
 
 #### 隐私与运维约定
 * **不落敏感正文**：日志永不记录 API Key、原始对话正文、笔记完整内容；只记录元数据、路径、统计数字与简短错误摘要。
@@ -287,7 +327,7 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
 
 #### 触发与执行
 
-1. **入口**　初始化向导保存用户偏好，不在初始化期间升级。普通交互式 CLI 命令和定时摘要结束后才进入自动检查。手动更新独立执行，避免再次触发自动检查。`status` 的版本面板从本地读取。MCP 启动和调用、CI、`--json`、`--dry-run`、`--no-llm` 均跳过隐式检查、安装和提醒。
+1. **入口**　初始化向导保存用户偏好，不在初始化期间升级。普通交互式 CLI 命令和定时摘要结束后才进入自动检查。手动更新独立执行，避免再次触发自动检查。`mdbrain status` 仅从本地读取版本信息，跳过隐式更新。MCP 启动和调用、`doctor`、`setup`、CI、`--json`、`--dry-run`、`--no-llm` 和 `schedule workbuddy` 均跳过隐式检查、安装和提醒。
 2. **安装识别**　核对当前可执行文件的真实路径、npm 全局安装目录和包名 `mdbrain-cli`。仅允许直接安装的 npm 全局包自更新。无法确认归属、源码链接、局部依赖及临时安装只提供手动查询和原安装方式的说明。不得自动提权。
 3. **检查**　按系统用户加互斥锁，锁内复查偏好和上次尝试时间。自动请求间隔至少 24 小时，手动检查可跳过时间限制。以 npm 的 `latest` 为版本来源，按语义版本比较，排除预发布、相同版本和降级。直接查询 `https://registry.npmjs.org/mdbrain-cli/latest`，核对包名和正式版本号。自动查询超时 3 秒，手动查询超时 15 秒。请求不得包含知识库、会话、模型配置或凭据。
 4. **安装与恢复**　自动模式仅安装已核定的同主版本稳定版。先将原版本及目标版本以 `started` 状态写入历史，写入失败则停止。安装前验证当前版本，通过 npm 全局安装指定版本，核验包名、包版本及独立进程的 `--version` 输出。验证失败尝试恢复原版本并再次验证。未能确认恢复时明确标记“待人工处理”，不得报告成功。回退后记录跳过的目标版本，直到用户主动升级或出现更新版本。
