@@ -43,6 +43,7 @@ mdbrain/
     │       ├── setup.ts          # doctor / setup、确认与输出
     │       ├── setup-plan.ts     # 安装计划、应用和验收
     │       ├── init.ts           # mdbrain init
+    │       ├── peer.ts           # 两台 Mac 配对、同步与后台管理
     │       ├── sync.ts           # mdbrain sync（规则、skills、MCP 配置同步）
     │       ├── mcp.ts            # mdbrain mcp（启动 stdio MCP Server）
     │       ├── digest.ts         # mdbrain digest（每日脱水摘要）
@@ -54,6 +55,11 @@ mdbrain/
     │       ├── update.ts         # 更新命令与命令结束后的自动检查
     │       ├── status-view.ts    # 终端报告、颜色和排查建议
     │       └── status.ts         # mdbrain status（一键健康体检面板）
+    ├── peer/
+    │   ├── store.ts              # 本机信任关系和配对进度
+    │   ├── files.ts              # 文件清单、差量、冲突处理
+    │   ├── transport.ts          # 局域网发现、TLS 与配对
+    │   └── service.ts            # macOS 用户 LaunchAgent
     ├── core/
     │   ├── doctor.ts             # 环境探测与推荐
     │   ├── config.ts             # 全局配置读写（~/.mdbrainrc 或 ~/mdbrain/.mdbrain/config.json）
@@ -356,6 +362,14 @@ UnifiedSession { agent, project, startedAt, turns: [{ role, text, filesTouched, 
 偏好修改前按项目约定备份为 `*.bak.<时间戳>`。用户级记录与各知识库的摘要日志分开，避免多库重复检查或发送通知。缓存损坏可重建，偏好无法解析时停止自动安装。更新过程不改写 Agent 的 MCP 配置。
 
 ---
+
+### 3.8 局域网同步（`peer`，v0.2.4）
+
+1. 两台 Mac 各持有一份库。用户启动配对后用系统 OpenSSL 生成本机身份。UDP 43672 定向广播发现，TCP 43672 建立 TLS 1.3 连接。六位临时码限时五分钟，最多五次尝试。双方在终端核对 [Node TLS 连接校验串](https://nodejs.org/api/tls.html#tlssocketexportkeyingmateriallength-label-context) 并确认后才传输文件。重连在交换清单前校验双方已固定的证书指纹。
+2. `.mdbrain/peer/` 仅本机可用。证书与私钥为 `cert.pem`、`key.pem`。`link.json` 保存本端与对端指纹、发起角色与可选地址。`progress.json` 保存对端、最近同步时间、每个文件的共同版本和未解决冲突列表。`versions/` 存替换前的内容，`conflicts/` 存对端分歧副本，均按路径和内容摘要定位。解除配对会撤销信任并备份进度，保留历史文件。
+3. 双端交换相对路径及当前、基准内容的 SHA-256，缺失值为 null。仅发送不同文件，校验内容和路径，限制单文件 4 MiB、单帧 32 MiB。仅允许正式记忆目录内的普通 Markdown 和根目录 CORE，排除隐藏路径和链接。写入前检查本地版本，保留旧版并原子替换。双方同时修改时按设备 ID 排序后用系统 Git 三方合并。首次配对时若一端为未编辑的默认 CORE 模板，则采用另一端的规则。其他无共同版本、基线不一致、删除与编辑相撞或合并失败时保留冲突，等双方内容一致后清除待处理标记。
+4. 线上路径 `daily/YYYY-MM-DD/<设备ID>.md` 映射到作者本机原日报路径，在另一端作为独立文件保存。MCP 读取原路径时聚合，FTS5 按文件索引。CORE 近期目录不参与内容比较，由各端刷新并按日期去重。同步不传输整理进度和模型配置。
+5. 配对后两台机器各运行用户级 LaunchAgent，加入方每 60 秒发起双向同步。手动 `peer sync` 可从任一端发起。`peer start` 重装后台任务，`peer serve` 前台监听，`peer remove` 停止本机任务。`status --json` 的 peer 包含设备短 ID、对端 ID、最近交换时间、150 秒内是否同步、本地相对基准的变更数及冲突数。
 
 ## 4. 关键风险与工程应对
 

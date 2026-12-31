@@ -1,3 +1,4 @@
+import { peerReport } from '../../peer/files.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,6 +48,7 @@ export interface AgentHealthItem {
 }
 
 export interface MdbrainStatusReport extends ReturnType<typeof statusStats> {
+  peer?: ReturnType<typeof peerReport>;
   activity: ReturnType<typeof collectActivity>;
   digest: ReturnType<typeof digestHealth>;
   notifications: boolean;
@@ -178,6 +180,7 @@ export function collectMdbrainStatus(
 
   return {
     vaultPath: root,
+    peer: peerReport(root),
     initialized, digest, activity, ...stats,
     notifications: config.digest?.notifications !== false,
     markdownBytes: files.reduce((sum, f) => sum + (fs.statSync(f.absolutePath, { throwIfNoEntry: false })?.size ?? 0), 0),

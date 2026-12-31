@@ -6,7 +6,7 @@
   <title>mdbrain — One Local Markdown Brain for All Your AI Agents</title>
   <meta
     name="description"
-    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, DeepSeek Harness, and WorkBuddy — shared memory, daily digests, SQLite FTS5, and shared skills."
+    content="One local Markdown brain for Claude Code, Codex, Antigravity, OpenCode, DeepSeek Harness, and WorkBuddy — shared memory, daily digests, SQLite FTS5, shared skills and optional LAN sync between two Macs."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,11 +33,12 @@
           </svg>
         </span>
         <span class="brand-name">mdbrain</span>
-        <span class="brand-ver">v0.2.3</span>
+        <span class="brand-ver">v0.2.4</span>
       </a>
       <div class="nav-links">
         <a href="#why" data-zh="产品介绍" data-en="Why">产品介绍</a>
         <a href="#agents" data-zh="支持的助手" data-en="Agents">支持的助手</a>
+        <a href="#peer" data-zh="局域网同步" data-en="LAN sync">局域网同步</a>
         <a href="#architecture" data-zh="核心架构" data-en="Architecture">核心架构</a>
         <a href="#features" data-zh="设计哲学" data-en="Features">设计哲学</a>
         <a href="#quickstart" data-zh="快速上手" data-en="Quickstart">快速上手</a>
@@ -62,10 +63,11 @@
   <main>
     <!-- Hero -->
     <section class="hero container">
-      <div class="eyebrow reveal">
+      <a class="eyebrow reveal" href="#peer">
         <span class="eyebrow-dot"></span>
-        <span data-zh="本地 Markdown · SQLite 全文搜索 · 支持离线摘要" data-en="Local Markdown · SQLite full-text search · Offline digests">本地 Markdown · SQLite 全文搜索 · 支持离线摘要</span>
-      </div>
+        <span data-zh="v0.2.4 · 两台 Mac 局域网同步" data-en="v0.2.4 · LAN sync for two Macs">v0.2.4 · 两台 Mac 局域网同步</span>
+        <span aria-hidden="true">↓</span>
+      </a>
 
       <h1 class="hero-title reveal">
         <span data-zh="一份本地 Markdown，" data-en="One Local Markdown Brain">一份本地 Markdown，</span><br />
@@ -316,6 +318,48 @@
         <span data-zh="首次接入 WorkBuddy 时，同步后重启桌面端，在「自定义连接器」中信任 mdbrain，再新建会话。" data-en="After syncing, restart WorkBuddy, trust mdbrain under Custom connectors and start a new chat.">首次接入 WorkBuddy 时，同步后重启桌面端，在「自定义连接器」中信任 mdbrain，再新建会话。</span>
         <a href="./commands.html#sync" data-zh="查看接入命令" data-en="View sync commands">查看接入命令</a>
       </p>
+    </section>
+
+    <section id="peer" class="section container" aria-labelledby="peer-title">
+      <div class="section-head reveal">
+        <span class="section-kicker">MACOS · LAN SYNC</span>
+        <h2 id="peer-title" data-zh="换台 Mac，接着上次的工作" data-en="Pick up where you left off on another Mac">换台 Mac，接着上次的工作</h2>
+        <p data-zh="在 MacBook 上把技术选型写进项目笔记。回家后，两台 Mac 连上同一个局域网，笔记就会自动同步。你可以直接问 Mac mini 上的助手「当时为什么选这个方案？」" data-en="Save a design decision in a project note on your MacBook. Once both Macs sync on your home network, ask the assistant on your Mac mini why you chose that approach.">在 MacBook 上把技术选型写进项目笔记。回家后，两台 Mac 连上同一个局域网，笔记就会自动同步。你可以直接问 Mac mini 上的助手「当时为什么选这个方案？」</p>
+      </div>
+
+      <div class="peer-guide reveal">
+        <div class="peer-pair">
+          <div>
+            <h3>
+              <svg viewBox="0 0 32 26" aria-hidden="true"><rect x="4" y="3" width="24" height="17" rx="2"/><path d="M1 22h30l-3 2H4zM14 6h4"/></svg>
+              <span data-zh="第一台 Mac" data-en="First Mac">第一台 Mac</span>
+            </h3>
+            <code>mdbrain peer pair</code>
+            <p data-zh="生成六位配对码，五分钟内有效。" data-en="Get a six-digit code valid for five minutes.">生成六位配对码，五分钟内有效。</p>
+          </div>
+          <svg class="peer-arrows" viewBox="0 0 80 32" aria-hidden="true">
+            <path d="M3 10h73l-7-7M77 22H4l7 7"/>
+          </svg>
+          <div>
+            <h3>
+              <svg viewBox="0 0 32 26" aria-hidden="true"><rect x="1" y="1" width="30" height="19" rx="2"/><path d="M1 16h30M14 20l-1 5m5-5 1 5m-9 0h12"/></svg>
+              <span data-zh="第二台 Mac" data-en="Second Mac">第二台 Mac</span>
+            </h3>
+            <code>mdbrain peer join <em>826391</em></code>
+            <p data-zh="把示例数字换成第一台 Mac 上的配对码。" data-en="Replace 826391 with the code on the first Mac.">把示例数字换成第一台 Mac 上的配对码。</p>
+          </div>
+        </div>
+        <p class="peer-confirm" data-zh="两台 Mac 均需 v0.2.4 及以上版本。校验串一致时，在两个终端分别输入 yes。删除也会同步，只配对可信设备。" data-en="Use v0.2.4 or later on both Macs. Check that the verification strings match before typing yes in both terminals. Pair only trusted Macs. Edits and deletions sync both ways.">两台 Mac 均需 v0.2.4 及以上版本。校验串一致时，在两个终端分别输入 yes。删除也会同步，只配对可信设备。</p>
+        <dl>
+          <dt data-zh="哪些记忆会同步？" data-en="What gets shared?">哪些记忆会同步？</dt>
+          <dd data-zh="核心规则、日报、月报、项目笔记、个人笔记和已审核技能的 Markdown 在两台 Mac 之间加密直传。原始对话、模型配置和搜索索引各自保留在本机。写进笔记的敏感信息也会同步。" data-en="Core rules, digests, project notes, personal notes and approved skill Markdown transfer directly over an encrypted connection. Raw chats, model settings and search indexes stay local. Sensitive text inside notes is shared too.">核心规则、日报、月报、项目笔记、个人笔记和已审核技能的 Markdown 在两台 Mac 之间加密直传。原始对话、模型配置和搜索索引各自保留在本机。写进笔记的敏感信息也会同步。</dd>
+          <dt data-zh="离开局域网怎么办？" data-en="What if I go offline?">离开局域网怎么办？</dt>
+          <dd data-zh="两边都可以离线读写。后台每分钟尝试连接，两台 Mac 唤醒并回到同一个局域网后会自动补齐改动。用 mdbrain status 查看上次同步时间。" data-en="Keep working offline on either Mac. The background service checks every minute and catches up when both Macs are awake on the same LAN. Run mdbrain status to see the last sync.">两边都可以离线读写。后台每分钟尝试连接，两台 Mac 唤醒并回到同一个局域网后会自动补齐改动。用 mdbrain status 查看上次同步时间。</dd>
+          <dt data-zh="两边同时写会怎样？" data-en="What if both Macs edit a file?">两边同时写会怎样？</dt>
+          <dd data-zh="同一天的日报分开保存，助手按日期读取时能看到两份。两边改了同一篇笔记时，mdbrain 会尝试合并。合并不了就保留双方版本，用 mdbrain peer conflicts 查看。" data-en="Daily digests stay separate. Reading a date through MCP returns both. When both Macs edit a note, mdbrain tries to merge it and keeps both versions if they conflict. Run mdbrain peer conflicts to review them.">同一天的日报分开保存，助手按日期读取时能看到两份。两边改了同一篇笔记时，mdbrain 会尝试合并。合并不了就保留双方版本，用 mdbrain peer conflicts 查看。</dd>
+        </dl>
+        <a href="./commands.html#peer" data-zh="查看配对、同步和解除配对命令 →" data-en="See pairing, sync and removal commands →">查看配对、同步和解除配对命令 →</a>
+      </div>
     </section>
 
     <!-- Architecture -->

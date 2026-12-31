@@ -25,7 +25,7 @@ document.addEventListener('languagechange', updateInstallPrompt);
 
 const TERMINAL_HTML = {
   status: `<span class="t-prompt">$</span> <span class="t-cmd">mdbrain status</span>
-<span class="t-dim">mdbrain 0.2.3  ·  ~/mdbrain</span>
+<span class="t-dim">mdbrain 0.2.4  ·  ~/mdbrain</span>
 <span class="t-green">● 整理正常</span>  ·  待整理 0  ·  活跃 1
   最近扫描  12-19 22:30  已完成
   最近成功  12-19 22:30  2026-12-19  ·  6 条
@@ -39,9 +39,10 @@ const TERMINAL_HTML = {
   MCP  42 次调用  ·  来源未知 0  ·  搜索命中 91%
 
 知识库  19 篇  ·  82.4 KB  ·  CORE 37 行  ·  FTS5 正常
+局域网  e2b99f06a341  ·  最近已连接  ·  上次同步 12-19 22:31  ·  本机变更 0  ·  冲突 0
 Token   今日 未上报  ·  本月 未上报  ·  累计 未上报<span class="t-cursor"></span>`,
   statusEn: `<span class="t-prompt">$</span> <span class="t-cmd">mdbrain status</span>
-<span class="t-dim">mdbrain 0.2.3  ·  ~/mdbrain</span>
+<span class="t-dim">mdbrain 0.2.4  ·  ~/mdbrain</span>
 <span class="t-green">● Digests healthy</span>  ·  0 pending  ·  1 active
   Last scan     12-19 22:30  Complete
   Last success  12-19 22:30  2026-12-19  ·  6 records
@@ -55,6 +56,7 @@ Token   今日 未上报  ·  本月 未上报  ·  累计 未上报<span class=
   MCP  42 calls  ·  0 unknown clients  ·  91% search hit rate
 
 Vault   19 docs  ·  82.4 KB  ·  CORE 37 lines  ·  FTS5 ready
+LAN     e2b99f06a341  ·  Last sync 12-19 22:31  ·  0 local changes  ·  0 conflicts
 Tokens  No usage reported<span class="t-cursor"></span>`,
 
   digest: `<span class="t-prompt">$</span> <span class="t-cmd">mdbrain digest</span>

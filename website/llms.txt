@@ -9,6 +9,11 @@
 - [Setup options](https://wwtplus.github.io/mdbrain/commands.html#setup): Preview with --dry-run --json. Apply the approved options with --yes.
 - [Health report](https://wwtplus.github.io/mdbrain/commands.html#status): Verify client and digest state independently.
 
+## Two Macs on one LAN
+
+- [Pairing guide](https://wwtplus.github.io/mdbrain/#peer) and [peer commands](https://wwtplus.github.io/mdbrain/commands.html#peer). Both Macs need v0.2.4 or later. Pairing is optional and shares all supported Markdown, including edits and deletions. The user should verify the matching strings in both terminals before confirming. Keep pairing codes private.
+- Use `mdbrain peer list` to check pairing and `mdbrain peer conflicts` to inspect conflicts. `mdbrain sync` configures local AI clients.
+
 ## Reference
 
 - [CLI commands](https://wwtplus.github.io/mdbrain/commands.html)

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { checkDigestAlerts } from '../core/digest-alerts.js';
 import { resolveVaultPath } from '../core/config.js';
+import { registerPeer } from './commands/peer.js';
 import { Command } from 'commander';
 import { registerSetupCommands } from './commands/setup.js';
 import { registerDigestCommand } from './commands/digest.js';
@@ -21,6 +22,7 @@ program
   .description('One local Markdown brain for all your AI agents — shared memory, daily digests, and evolving skills.')
   .version(VERSION);
 
+registerPeer(program);
 registerSetupCommands(program);
 registerInitCommand(program);
 registerReindexCommand(program);

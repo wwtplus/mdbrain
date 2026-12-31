@@ -2,6 +2,7 @@
 const groups = [
   ['基础使用', 'Basics', ['doctor', 'setup', 'init', 'sync', 'status']],
   ['记忆管理', 'Memory', ['digest', 'reindex']],
+  ['局域网同步', 'LAN sync', ['peer', 'peer pair', 'peer join', 'peer list', 'peer sync', 'peer conflicts', 'peer start', 'peer serve', 'peer remove']],
   ['自动化', 'Automation', ['schedule', 'schedule install', 'schedule workbuddy', 'schedule status', 'schedule uninstall']],
   ['运行监控', 'Monitoring', ['logs']],
   ['版本管理', 'Updates', ['update']],
@@ -13,7 +14,56 @@ const vaultPath = ['-p, --path <dir>', '指定知识库目录。省略时依次�
 const helpOption = ['-h, --help', '显示当前命令的帮助。', 'Show help for this command.'];
 const jsonOutput = ['--json', '输出 JSON，方便脚本读取。', 'Print JSON for use in scripts.'];
 
+const peerHost = ['--host <ip>', '指定同一局域网的 IPv4 地址，跳过自动发现。', 'Use the other Mac’s LAN IPv4 address instead of discovery.'];
 const commands = {
+  peer: {
+    title: ['两台 Mac 共享记忆', 'Share memories between two Macs'],
+    summary: ['两台 Mac 在同一局域网且都在线时，每分钟尝试双向同步核心规则、日报、月报、项目、笔记和已审核技能的 Markdown。原始会话、模型配置和索引留在本机。', 'While both Macs are on the same LAN, mdbrain checks every minute for changes to rules, daily and monthly digests, projects, notes and approved skill Markdown. Raw chats, model settings and indexes stay local.'],
+    children: groups.find(group => group[2][0] === 'peer')[2].slice(1),
+    options: [], examples: [['--help', '查看设备命令', 'List device commands']],
+    note: ['修改和删除都会同步。只与可信的 Mac 配对。', 'Edits and deletions propagate. Only pair with a trusted Mac.'],
+  },
+  'peer pair': {
+    title: ['发起配对', 'Start pairing'],
+    summary: ['在第一台 Mac 上生成五分钟有效的配对码。两台终端显示的校验串一致时，分别输入 yes。', 'Generate a five-minute code on the first Mac. Type yes on both Macs only if the verification strings match.'],
+    options: [vaultPath], examples: [['', '等待另一台 Mac', 'Wait for the other Mac']],
+  },
+  'peer join': {
+    title: ['加入配对', 'Join the other Mac'],
+    summary: ['输入第一台 Mac 的临时码。确认后双向同步，并安装登录后台任务。', 'Enter the temporary code from the first Mac. Confirmation starts a two-way sync and installs a login agent.'],
+    options: [['<code>', '第一台 Mac 显示的六位数字。', 'Six digits shown on the first Mac.'], vaultPath, peerHost],
+    examples: [['826391', '换成实际配对码', 'Replace with the actual code']],
+  },
+  'peer list': {
+    title: ['查看设备', 'Show devices'],
+    summary: ['查看双方设备 ID、上次同步、本地变更和冲突数。', 'Show device IDs, last sync, local changes and conflicts.'],
+    options: [vaultPath], examples: [['', '检查配对', 'Check pairing']],
+  },
+  'peer sync': {
+    title: ['立即同步', 'Sync now'],
+    summary: ['在同一局域网内立即双向同步。mdbrain sync 仍负责本机助手接入。', 'Sync both ways on the LAN. Use mdbrain sync for local assistant integration.'],
+    options: [vaultPath, peerHost], examples: [['', '交换最新记忆', 'Exchange changes']],
+  },
+  'peer conflicts': {
+    title: ['查看冲突', 'List conflicts'],
+    summary: ['查看分歧文件与对端副本。将两边内容整理为一致后再同步。', 'Inspect each file and the saved remote copy. Reconcile both versions and sync again.'],
+    options: [vaultPath], examples: [['', '列出待处理文件', 'Show unresolved files']],
+  },
+  'peer start': {
+    title: ['恢复后台同步', 'Restore background sync'],
+    summary: ['为已配对的库重新安装或启动登录任务。', 'Reinstall or restart the login agent for a paired vault.'],
+    options: [vaultPath], examples: [['', '重启登录任务', 'Restart the login agent']],
+  },
+  'peer serve': {
+    title: ['前台运行', 'Run in the foreground'],
+    summary: ['排查连接时使用。已运行后台任务时会占用同一端口。', 'For troubleshooting. The login agent uses the same port.'],
+    options: [vaultPath], examples: [['', '在终端运行服务', 'Run the service in a terminal']],
+  },
+  'peer remove': {
+    title: ['解除配对', 'Remove pairing'],
+    summary: ['停止本机后台任务，保留已同步的记忆。两台 Mac 各执行一次。', 'Stop the local login agent and keep existing memories. Run once on each Mac.'],
+    options: [vaultPath], examples: [['', '撤销本机信任', 'Revoke local trust']],
+  },
   doctor: {
     title: ['检查安装环境', 'Check the environment'],
     summary: ['检查 Node.js、npm、Git、SQLite FTS5、知识库、客户端和定时工具。显示可用的整理方式及推荐配置。不会生成内容、写入知识库或安装任务。', 'Inspect Node.js, npm, Git, SQLite FTS5, the vault, clients and scheduler. Get a recommended setup without inference, vault writes or job installation.'],
@@ -291,7 +341,7 @@ function renderNavigation() {
     group.label = label;
     sidebar.append(element('h2', '', label));
     for (const name of members) {
-      const child = name.startsWith('schedule ');
+      const child = name.includes(' ');
       const navLink = linkTo(name, child ? 'subcommand' : '', child ? name.split(' ')[1] : name);
       navLink.title = text(commands[name].title);
       navLink.setAttribute('aria-label', name + ' · ' + navLink.title);

@@ -181,6 +181,11 @@ function normalizeType(raw: unknown, fallback: MemoryType): MemoryType {
   return fallback;
 }
 
+// Markdown (including synchronized notes) is data. Never evaluate JS frontmatter.
+function parseMatter(raw: string) {
+  return matter(raw, { engines: { javascript: () => { throw new Error('Unsupported frontmatter'); } } });
+}
+
 export function parseMarkdownDoc(
   vaultPath: string,
   relativePath: string,
@@ -193,7 +198,7 @@ export function parseMarkdownDoc(
   let body = rawContent;
 
   try {
-    const parsed = matter(rawContent);
+    const parsed = parseMatter(rawContent);
     if (parsed.data && typeof parsed.data === 'object') {
       data = parsed.data as Record<string, unknown>;
     }
@@ -232,6 +237,19 @@ export function parseMarkdownDoc(
 
 export function readMemoryFile(vaultPath: string, relativePath: string): ParsedMemoryDoc {
   const { relativePath: posixRel, absolutePath } = resolveSafeVaultPath(vaultPath, relativePath);
+  const date = /^daily\/(\d{4}-\d{2}-\d{2})\.md$/.exec(posixRel)?.[1];
+  if (date) {
+    const dir = path.join(vaultPath, 'daily', date);
+    if (fs.lstatSync(dir, {throwIfNoEntry: false})?.isDirectory()) {
+      const parts = fs.readdirSync(dir, {withFileTypes: true})
+        .filter(f => f.isFile() && /^[a-f0-9]{12}\.md$/.test(f.name))
+        .map(f => '## Mac ' + f.name.slice(0, 12) + '\n\n' + fs.readFileSync(path.join(dir, f.name), 'utf8'));
+      if (parts.length) {
+        if (fs.existsSync(absolutePath)) parts.unshift(fs.readFileSync(absolutePath, 'utf8'));
+        return parseMarkdownDoc(vaultPath, posixRel, parts.join('\n\n'), fs.statSync(dir).mtime);
+      }
+    }
+  }
   if (!fs.existsSync(absolutePath)) {
     throw new Error(`Memory file not found: ${posixRel}`);
   }
@@ -275,7 +293,7 @@ export function writeMemoryFile(
     const existingRaw = fs.readFileSync(absolutePath, 'utf8');
     const trimmedAppend = content.trim();
     try {
-      const parsed = matter(existingRaw);
+      const parsed = parseMatter(existingRaw);
       const hasFrontmatter = Object.keys(parsed.data || {}).length > 0;
       if (hasFrontmatter) {
         const updatedData = { ...parsed.data, updated: today };
@@ -292,7 +310,7 @@ export function writeMemoryFile(
     const hasExplicitFrontmatter = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.test(content);
     if (hasExplicitFrontmatter) {
       try {
-        const parsed = matter(content);
+        const parsed = parseMatter(content);
         const mergedData: Record<string, unknown> = {
           ...parsed.data,
           updated: parsed.data.updated ?? today,

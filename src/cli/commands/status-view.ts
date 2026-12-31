@@ -91,6 +91,11 @@ export function renderStatus(r: MdbrainStatusReport, verbose = false) {
     r.coreLines + ' 行  ·  FTS5 ' + ({ ready: '正常', missing: '缺失', error: '异常' })[r.index],
     '  日报 ' + counts.daily + '  月报 ' + counts.monthly + '  项目 ' + counts.projects + '  笔记 ' + counts.notes +
     '  技能 ' + counts.skills + '  待审核 ' + counts.skillsInbox);
+  if (r.peer) {
+    lines.push('局域网  ' + r.peer.remote + '  ·  ' + (r.peer.recent ? '最近已连接' : '等待连接') +
+      '  ·  上次同步 ' + time(r.peer.lastSync) + '  ·  本机变更 ' + (r.peer.pending ?? '未知') + '  ·  冲突 ' + r.peer.conflicts);
+    if (r.peer.conflicts) lines.push('  查看冲突  mdbrain peer conflicts');
+  }
   const usage = ['今日 ' + tokens(r.tokens.today, verbose), '本月 ' + tokens(r.tokens.month, verbose), '累计 ' + tokens(r.tokens.total, verbose)];
   lines.push('Token   ' + usage.join(verbose || narrow ? '\n        ' : '  ·  '));
   lines.push('更新    ' + updates.mode + '  ·  npm ' + (updates.latest ?? '未查询') + '  ·  上次检查 ' + time(updates.attempted));

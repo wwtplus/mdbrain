@@ -1,3 +1,4 @@
+import { backupFileBeforeModify } from './symlink.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { listVaultMarkdownFiles, parseMarkdownDoc } from './vault.js';
@@ -6,6 +7,7 @@ export const MEMORY_MAP_START = '<!-- mdbrain:memory-map:start -->';
 export const MEMORY_MAP_END = '<!-- mdbrain:memory-map:end -->';
 
 export interface MemoryMapOptions {
+  backup?: boolean;
   maxEntries?: number; // Hard cap for projects/notes/skills lines (default 12)
   maxDailyDates?: number; // Max recent daily dates on the single daily line (default 5)
 }
@@ -49,8 +51,8 @@ export function buildMemoryMapLines(
     }
 
     if (file.relativePath.startsWith('daily/')) {
-      const stem = path.basename(file.relativePath, '.md');
-      dailyDates.push(stem);
+      const stem = /^daily\/(\d{4}-\d{2}-\d{2})\/[a-f0-9]{12}\.md$/.exec(file.relativePath)?.[1] ?? path.basename(file.relativePath, '.md');
+      if (!dailyDates.includes(stem)) dailyDates.push(stem);
       continue;
     }
 
@@ -143,6 +145,7 @@ export function updateCoreMemoryMap(
     return { updated: false, entryCount, dailyCount, mapLines: lines };
   }
 
+  if (options?.backup) backupFileBeforeModify(corePath);
   fs.writeFileSync(corePath, next, 'utf8');
   return { updated: true, entryCount, dailyCount, mapLines: lines };
 }

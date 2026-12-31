@@ -6,6 +6,8 @@
 
 上午在 Claude Code 里定下的方案，下午换到 Codex 也能接着用。把决策记到项目笔记里，或把当天的对话和 Git 提交整理成日报。接入同一知识库的助手就能按需查阅这些记录。
 
+[用两台 Mac 工作？了解如何在局域网共享记忆](#两台-mac-在局域网共享记忆)
+
 ## 快速上手
 
 ### 让 AI 助手安装
@@ -131,6 +133,17 @@ mdbrain schedule install --digest-only
 
 请核对任务实际显示的工作区、权限和账号用量。实测中，通过对话创建的任务即使要求默认权限，也可能保存为完全访问。该命令只输出提示词，不创建任务。查看、暂停和删除这类任务请在 WorkBuddy 中操作。
 
+## 两台 Mac 在局域网共享记忆
+
+两台 Mac 都需要 mdbrain v0.2.4 或更新版本，并各自有一个本地知识库。已有知识库可以直接使用。在同一可信的 IPv4 局域网内，先在第一台运行 `mdbrain peer pair`，再在第二台运行 `mdbrain peer join 826391`，把数字换成第一台显示的六位码。配对码五分钟有效。找不到设备时在第二条命令后加 `--host 192.168.1.10`，换成第一台的局域网地址。
+
+核对两个终端的校验串完全一致，再分别输入 `yes`。确认后会首次双向同步并安装当前用户的登录后台任务。两台 Mac 登录、唤醒且能互相访问时，加入方每分钟尝试同步一次。离线期间各自正常读写。需要立即交接时执行 `mdbrain peer sync`。如果 macOS 询问本地网络访问权限，允许后再试。每台 Mac 同时支持一个配对库。
+
+- **共享范围**　共享 `CORE.md` 的规则与偏好，以及 `daily/`、`monthly/`、`projects/`、`notes/`、`skills/` 下正式的 Markdown 文件。内容原样传输，包括写进笔记的敏感信息。只配对你信任的 Mac。原始对话、待审核技能、隐藏文件、脚本、密钥配置、日志、任务、索引和处理进度留在本机。新技能需要在接收端运行 `mdbrain sync` 接入助手。
+- **日报**　每台照常写自己的 `daily/YYYY-MM-DD.md`。另一台的日报存在 `daily/YYYY-MM-DD/设备ID.md`。通过 MCP 按原路径读取能看到两份，全文搜索也能查到。同步传输已经保存的记忆，不会触发模型整理。
+- **冲突与删除**　首次配对时，全新默认规则会接收另一台的自定义规则。其他同名内容不同会保留双方版本。有共同版本后会尝试用系统 Git 合并，合并失败或一边删除另一边又修改时，请用 `mdbrain peer conflicts` 查看对端副本。将两边对应文件整理为一致再同步。单边删除会传到另一台，旧版本在本地 `.mdbrain/peer/versions/`，解除配对不会删除已收到的记忆。重要内容请另行备份。
+- **排查**　`mdbrain status` 和 `mdbrain peer list` 显示最近同步、本机变更和冲突数。后台任务没有运行时执行 `mdbrain peer start`。从两台电脑分别执行 `mdbrain peer remove` 可以停止服务并解除配对。当前支持单文件最多 4 MiB、每方向单条消息最多 32 MiB。
+
 ## 隐私与用量
 
 - **不希望采集 WorkBuddy 会话？** `--agent` 只限制本次同步，日报默认扫描本机支持的会话目录。可在知识库 `.mdbrain/config.json` 中将 `agents.workbuddy` 设为 `false`，跳过该客户端的同步和采集。已有链接和 MCP 配置会保留，如需断开，请在 WorkBuddy 中停用连接器。
@@ -149,6 +162,9 @@ mdbrain schedule install --digest-only
 | `mdbrain setup --dry-run` | 预览接入计划与文件变动 |
 | `mdbrain setup` | 确认计划并执行安装验收 |
 | `mdbrain sync --agent workbuddy` | 只同步 WorkBuddy 的规则、技能和 MCP 配置 |
+| `mdbrain peer pair` / `mdbrain peer join <code>` | 两台 Mac 配对，启用全库双向同步 |
+| `mdbrain peer sync` / `mdbrain peer list` | 立即同步或查看最近同步状态 |
+| `mdbrain peer conflicts` / `mdbrain peer remove` | 查看冲突或解除本机配对 |
 | `mdbrain schedule workbuddy` | 输出 WorkBuddy 本地日报任务的提示词 |
 | `mdbrain status` | 查看上次成功整理、待处理记录、模型状态和下一次定时任务 |
 | `mdbrain status --days 30 --verbose` | 查看近 30 天会话和 MCP 调用，以及同步、模型用量和版本详情 |
